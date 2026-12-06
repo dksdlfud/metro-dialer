@@ -1,6 +1,5 @@
 package com.metrodialer.app.ui.motion
 
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.Easing
@@ -11,7 +10,6 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -25,16 +23,19 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.changedToUpIgnoreConsumed
 import androidx.compose.ui.input.pointer.pointerInput
@@ -56,30 +57,52 @@ import kotlin.math.ln
 import kotlin.math.sign
 
 /**
- * Authentic Microsoft Windows Phone 8 / 8.1 Motion Physics Constants & Curves.
- * Ported from Windows Phone Toolkit (TiltEffect.cs, TurnstileFeatherEffect.cs, SwivelFullScreenIn.xaml),
- * WinJS (Animations.js), and microsoft-ui-xaml (Pivot_Partial.cpp).
+ * Authentic Microsoft Windows Phone 8 / 8.1 Motion Physics Constants & Precomputed LUT Curves.
+ * Powered by 256-entry FloatArray LUTs so 120Hz animations execute zero exp()/ln() math per frame.
  */
 object MetroCurves {
-    /** Silverlight ExponentialEase(exponent, easeOut): WP8 universal transition curve (k = 6). */
-    class Exponential(private val k: Double = 6.0, private val easeOut: Boolean = true) : Easing {
-        private val denom = exp(k) - 1.0
-        private fun easeIn(t: Double) = (exp(k * t) - 1.0) / denom
+    private const val LUT_SIZE = 256
+
+    private class LutEasing(private val lut: FloatArray) : Easing {
         override fun transform(fraction: Float): Float {
             if (fraction <= 0f) return 0f
             if (fraction >= 1f) return 1f
-            val f = fraction.toDouble()
-            return (if (easeOut) 1.0 - easeIn(1.0 - f) else easeIn(f)).toFloat()
+            val scaled = fraction * LUT_SIZE
+            val idx = scaled.toInt()
+            if (idx >= LUT_SIZE) return 1f
+            val rem = scaled - idx
+            val a = lut[idx]
+            return a + (lut[idx + 1] - a) * rem
         }
     }
 
-    val EASE_OUT_6: Easing = Exponential(6.0, easeOut = true)
-    val EASE_IN_6: Easing = Exponential(6.0, easeOut = false)
-
-    /** TiltEffect.LogarithmicEase: ln(t + 1) / ln(2) */
-    val LOGARITHMIC: Easing = Easing { t ->
-        if (t <= 0f) 0f else if (t >= 1f) 1f else (ln(t.toDouble() + 1.0) / ln(2.0)).toFloat()
+    private fun buildExpLut(k: Double, easeOut: Boolean): FloatArray {
+        val denom = exp(k) - 1.0
+        return FloatArray(LUT_SIZE + 1) { i ->
+            val f = i.toDouble() / LUT_SIZE.toDouble()
+            val v = if (easeOut) {
+                1.0 - (exp(k * (1.0 - f)) - 1.0) / denom
+            } else {
+                (exp(k * f) - 1.0) / denom
+            }
+            v.toFloat()
+        }
     }
+
+    private fun buildLogLut(): FloatArray {
+        val invLn2 = 1.0 / ln(2.0)
+        return FloatArray(LUT_SIZE + 1) { i ->
+            val f = i.toDouble() / LUT_SIZE.toDouble()
+            (ln(f + 1.0) * invLn2).toFloat()
+        }
+    }
+
+    /** Silverlight ExponentialEase(exponent=6, easeOut) backed by O(1) LUT. */
+    val EASE_OUT_6: Easing = LutEasing(buildExpLut(6.0, easeOut = true))
+    val EASE_IN_6: Easing = LutEasing(buildExpLut(6.0, easeOut = false))
+
+    /** TiltEffect.LogarithmicEase: ln(t + 1) / ln(2) backed by O(1) LUT. */
+    val LOGARITHMIC: Easing = LutEasing(buildLogLut())
 
     /** WinJS turnstileForwardIn / turnstileBackwardIn (300ms). */
     val TURN_IN: Easing = CubicBezierEasing(0.01f, 0.975f, 0.4775f, 0.9775f)
@@ -106,7 +129,8 @@ object MetroCurves {
 
     /** TiltEffect.cs physical limits. */
     const val MAX_TILT_RAD = 0.30
-    const val MAX_DEPRESSION_PX = 25.0
+    const val MAX_TILT_DEG = (MAX_TILT_RAD * 180.0 / PI).toFloat()
+    const val MAX_DEPRESSION_SCALE = 0.025f
 
     /** Turnstile rotation angles (Android rotationY sign-inverted from Silverlight PlaneProjection). */
     const val FORWARD_IN_DEG = 80f
@@ -117,11 +141,21 @@ object MetroCurves {
 }
 
 /**
- * True Windows Phone 8 3D Directional Perspective Tilt Surface (TiltEffect.cs exact port):
- * - Tilts toward the exact finger touch coordinates (rotationX + rotationY up to 0.3 rad)
- * - Depresses inward when pressed near the center (scale down to ~0.975)
- * - Holds briefly (180ms) after tap then returns with LogarithmicEase over 100ms
- * - Supports click, long-click, sharp border, and instant Accent flash feedback.
+ * Non-snapshot mutable runtime state for Metro3DTiltBox so size changes, press tracking,
+ * and coroutine jobs never trigger Compose recomposition.
+ */
+private class TiltRuntimeHolder {
+    var size: IntSize = IntSize.Zero
+    var isPressed: Boolean = false
+    var returnJob: Job? = null
+    var colorJob: Job? = null
+}
+
+/**
+ * Zero-Recomposition Windows Phone 8 3D Directional Perspective Tilt Surface:
+ * - Reads tilt & press color progress STRICTLY in GPU graphicsLayer / drawBehind phases
+ * - Zero recompositions on touch down, finger drag, tilt animation, or press flash
+ * - Uses rememberUpdatedState so pointerInput never tears down on parent recompositions.
  */
 @Composable
 fun Metro3DTiltBox(
@@ -141,40 +175,53 @@ fun Metro3DTiltBox(
     val longPressTimeout = LocalViewConfiguration.current.longPressTimeoutMillis
     val scope = rememberCoroutineScope()
 
-    var size by remember { mutableStateOf(IntSize.Zero) }
-    var isPressed by remember { mutableStateOf(false) }
+    val latestOnClick by rememberUpdatedState(onClick)
+    val latestOnLongClick by rememberUpdatedState(onLongClick)
+    val latestBgColor by rememberUpdatedState(backgroundColor)
+    val latestPressedColor by rememberUpdatedState(pressedColor)
 
-    var tiltRx by remember { mutableFloatStateOf(0f) }
-    var tiltRy by remember { mutableFloatStateOf(0f) }
-    var tiltScale by remember { mutableFloatStateOf(1f) }
-    var returnJob by remember { mutableStateOf<Job?>(null) }
+    val holder = remember { TiltRuntimeHolder() }
+    val tiltRx = remember { mutableFloatStateOf(0f) }
+    val tiltRy = remember { mutableFloatStateOf(0f) }
+    val tiltScale = remember { mutableFloatStateOf(1f) }
+    val pressProgress = remember { Animatable(0f) }
+
+    fun animatePressColor(pressed: Boolean) {
+        holder.colorJob?.cancel()
+        holder.colorJob = scope.launch {
+            pressProgress.animateTo(
+                targetValue = if (pressed) 1f else 0f,
+                animationSpec = tween(durationMillis = if (pressed) 32 else 120)
+            )
+        }
+    }
 
     fun applyTouchTilt(pos: Offset) {
-        returnJob?.cancel()
-        val w = size.width.toFloat()
-        val h = size.height.toFloat()
+        holder.returnJob?.cancel()
+        val w = holder.size.width.toFloat()
+        val h = holder.size.height.toFloat()
         if (w <= 0f || h <= 0f) return
-        val nx = (pos.x / w).coerceIn(0f, 1f).toDouble()
-        val ny = (pos.y / h).coerceIn(0f, 1f).toDouble()
-        val xm = abs(nx - 0.5)
-        val ym = abs(ny - 0.5)
+        val nx = (pos.x / w).coerceIn(0f, 1f)
+        val ny = (pos.y / h).coerceIn(0f, 1f)
+        val xm = abs(nx - 0.5f)
+        val ym = abs(ny - 0.5f)
         val mag = xm + ym
-        val xShare = if (mag > 0.0) xm / mag else 0.0
-        val angleDeg = mag * MetroCurves.MAX_TILT_RAD * 180.0 / PI
-        val scale = 1.0 - (1.0 - mag) * MetroCurves.MAX_DEPRESSION_PX / 1000.0
+        val xShare = if (mag > 0f) xm / mag else 0f
+        val angleDeg = mag * MetroCurves.MAX_TILT_DEG
+        val scale = 1f - (1f - mag) * MetroCurves.MAX_DEPRESSION_SCALE
 
-        tiltRy = (angleDeg * xShare * sign(nx - 0.5)).toFloat()
-        tiltRx = (angleDeg * (1.0 - xShare) * sign(0.5 - ny)).toFloat()
-        tiltScale = scale.toFloat()
+        tiltRy.floatValue = angleDeg * xShare * sign(nx - 0.5f)
+        tiltRx.floatValue = angleDeg * (1f - xShare) * sign(0.5f - ny)
+        tiltScale.floatValue = scale
     }
 
     fun releaseTilt(afterTap: Boolean) {
-        returnJob?.cancel()
-        val startRx = tiltRx
-        val startRy = tiltRy
-        val startScale = tiltScale
+        holder.returnJob?.cancel()
+        val startRx = tiltRx.floatValue
+        val startRy = tiltRy.floatValue
+        val startScale = tiltScale.floatValue
         if (startRx == 0f && startRy == 0f && startScale == 1f) return
-        returnJob = scope.launch {
+        holder.returnJob = scope.launch {
             if (afterTap) delay(MetroCurves.TILT_RETURN_DELAY_MS)
             val anim = Animatable(0f)
             anim.animateTo(
@@ -185,21 +232,15 @@ fun Metro3DTiltBox(
                 )
             ) {
                 val f = value
-                tiltRx = startRx * (1f - f)
-                tiltRy = startRy * (1f - f)
-                tiltScale = startScale + (1f - startScale) * f
+                tiltRx.floatValue = startRx * (1f - f)
+                tiltRy.floatValue = startRy * (1f - f)
+                tiltScale.floatValue = startScale + (1f - startScale) * f
             }
-            tiltRx = 0f
-            tiltRy = 0f
-            tiltScale = 1f
+            tiltRx.floatValue = 0f
+            tiltRy.floatValue = 0f
+            tiltScale.floatValue = 1f
         }
     }
-
-    val animatedBg by animateColorAsState(
-        targetValue = if (isPressed && enabled) pressedColor else backgroundColor,
-        animationSpec = tween(durationMillis = if (isPressed) 35 else 130),
-        label = "metro3DTiltBg"
-    )
 
     val borderMod = if (borderColor != null) {
         Modifier.border(borderWidth, borderColor, RectangleShape)
@@ -209,53 +250,68 @@ fun Metro3DTiltBox(
 
     Box(
         modifier = modifier
-            .onSizeChanged { size = it }
+            .onSizeChanged { holder.size = it }
             .graphicsLayer {
-                rotationX = tiltRx
-                rotationY = tiltRy
-                scaleX = tiltScale
-                scaleY = tiltScale
+                rotationX = tiltRx.floatValue
+                rotationY = tiltRy.floatValue
+                val s = tiltScale.floatValue
+                scaleX = s
+                scaleY = s
                 cameraDistance = 12f * density
             }
-            .background(animatedBg, RectangleShape)
+            .drawBehind {
+                val p = if (enabled) pressProgress.value else 0f
+                val bg = latestBgColor
+                val col = if (p <= 0.001f) {
+                    bg
+                } else if (p >= 0.999f) {
+                    latestPressedColor
+                } else {
+                    lerp(bg, latestPressedColor, p)
+                }
+                if (col.alpha > 0f) {
+                    drawRect(color = col)
+                }
+            }
             .then(borderMod)
-            .pointerInput(enabled, onClick, onLongClick) {
+            .pointerInput(enabled) {
                 if (!enabled) return@pointerInput
                 awaitEachGesture {
                     val down = awaitFirstDown(requireUnconsumed = false)
-                    isPressed = true
+                    holder.isPressed = true
+                    animatePressColor(true)
                     applyTouchTilt(down.position)
 
                     var longTriggered = false
                     var canceled = false
-                    val longJob = if (onLongClick != null) {
+                    val longCallback = latestOnLongClick
+                    val longJob = if (longCallback != null) {
                         scope.launch {
                             delay(longPressTimeout)
-                            if (isPressed && !canceled) {
+                            if (holder.isPressed && !canceled) {
                                 longTriggered = true
-                                isPressed = false
+                                holder.isPressed = false
+                                animatePressColor(false)
                                 releaseTilt(afterTap = true)
-                                onLongClick()
+                                latestOnLongClick?.invoke()
                             }
                         }
                     } else null
 
+                    val maxMoveSq = (touchSlop * 1.4f) * (touchSlop * 1.4f)
                     while (true) {
                         val event = awaitPointerEvent(PointerEventPass.Main)
                         val change = event.changes.firstOrNull { it.id == down.id }
-                        if (change == null) {
-                            canceled = true
-                            break
-                        }
-                        if (change.isConsumed) {
+                        if (change == null || change.isConsumed) {
                             canceled = true
                             break
                         }
                         val pos = change.position
                         val outOfBounds = pos.x < -touchSlop || pos.y < -touchSlop ||
-                            pos.x > size.width + touchSlop || pos.y > size.height + touchSlop
-                        val movedFar = (pos - down.position).getDistance() > touchSlop * 1.4f
-                        if (outOfBounds || movedFar) {
+                            pos.x > holder.size.width + touchSlop || pos.y > holder.size.height + touchSlop
+                        val dx = pos.x - down.position.x
+                        val dy = pos.y - down.position.y
+                        if (outOfBounds || (dx * dx + dy * dy) > maxMoveSq) {
                             canceled = true
                             break
                         }
@@ -266,11 +322,12 @@ fun Metro3DTiltBox(
                     }
 
                     longJob?.cancel()
-                    isPressed = false
+                    holder.isPressed = false
+                    animatePressColor(false)
                     if (!longTriggered) {
                         if (!canceled) {
                             releaseTilt(afterTap = true)
-                            onClick()
+                            latestOnClick()
                         } else {
                             releaseTilt(afterTap = false)
                         }
@@ -285,47 +342,48 @@ fun Metro3DTiltBox(
 
 /**
  * 3D Turnstile + Staggered Feather entrance (TurnstileFeatherEffect.cs + WinJS Animations.js):
- * Hinged at TransformOrigin(-0.2f, 0.5f) — 20% outside the left edge — rotating +80° -> 0° in 300ms
- * with staggered 45ms feather delay per item.
+ * Skips immediately with zero allocation when [enabled] is false.
  */
 fun Modifier.metroTurnstileFeather(
     index: Int,
     triggerKey: Any = Unit,
     forward: Boolean = true,
     enabled: Boolean = true
-): Modifier = composed {
-    if (!enabled) return@composed this
-    val density = LocalDensity.current.density
-    val startAngle = if (forward) MetroCurves.FORWARD_IN_DEG else MetroCurves.BACKWARD_IN_DEG
-    val angle = remember(triggerKey) { Animatable(startAngle) }
-    val visible = remember(triggerKey) { mutableStateOf(false) }
+): Modifier {
+    if (!enabled) return this
+    return composed {
+        val density = LocalDensity.current.density
+        val startAngle = if (forward) MetroCurves.FORWARD_IN_DEG else MetroCurves.BACKWARD_IN_DEG
+        val angle = remember(triggerKey) { Animatable(startAngle) }
+        val visible = remember(triggerKey) { mutableStateOf(false) }
 
-    LaunchedEffect(triggerKey) {
-        visible.value = false
-        angle.snapTo(startAngle)
-        val delayMs = (index * MetroCurves.FEATHER_STEP_MS).coerceAtMost(MetroCurves.FEATHER_CAP_MS)
-        if (delayMs > 0) delay(delayMs.toLong())
-        visible.value = true
-        angle.animateTo(
-            targetValue = 0f,
-            animationSpec = tween(
-                durationMillis = MetroCurves.TURN_IN_MS,
-                easing = MetroCurves.TURN_IN
+        LaunchedEffect(triggerKey) {
+            visible.value = false
+            angle.snapTo(startAngle)
+            val delayMs = (index * MetroCurves.FEATHER_STEP_MS).coerceAtMost(MetroCurves.FEATHER_CAP_MS)
+            if (delayMs > 0) delay(delayMs.toLong())
+            visible.value = true
+            angle.animateTo(
+                targetValue = 0f,
+                animationSpec = tween(
+                    durationMillis = MetroCurves.TURN_IN_MS,
+                    easing = MetroCurves.TURN_IN
+                )
             )
-        )
-    }
+        }
 
-    this.graphicsLayer {
-        transformOrigin = TransformOrigin(-0.2f, 0.5f)
-        rotationY = angle.value
-        alpha = if (visible.value) 1f else 0f
-        cameraDistance = 14f * density
+        this.graphicsLayer {
+            transformOrigin = TransformOrigin(-0.2f, 0.5f)
+            rotationY = angle.value
+            alpha = if (visible.value) 1f else 0f
+            cameraDistance = 14f * density
+        }
     }
 }
 
 /**
  * 3D Swivel entrance (SwivelFullScreenIn.xaml):
- * Rotates smoothly around the horizontal center axis (+30° -> 0° in 350ms with ExponentialEase(6)).
+ * Rotates smoothly around the horizontal center axis (+30° -> 0° in 350ms with LUT ExponentialEase(6)).
  */
 fun Modifier.metroSwivelIn(
     triggerKey: Any = Unit,
@@ -361,8 +419,7 @@ fun Modifier.metroSwivelIn(
 
 /**
  * Iconic Windows Phone 8 Indeterminate 5-Dot ProgressBar:
- * Five crisp 4dp square Accent dots accelerate from the left edge, slow down across the center,
- * and accelerate off the right edge in a seamless loop.
+ * Reads animation phase strictly inside Canvas draw scope for zero recomposition overhead.
  */
 @Composable
 fun MetroProgressDots(
@@ -371,7 +428,7 @@ fun MetroProgressDots(
     dotSize: Dp = 4.5.dp
 ) {
     val infinite = rememberInfiniteTransition(label = "wp8ProgressDots")
-    val phase by infinite.animateFloat(
+    val phaseState = infinite.animateFloat(
         initialValue = 0f,
         targetValue = 1f,
         animationSpec = infiniteRepeatable(
@@ -386,6 +443,7 @@ fun MetroProgressDots(
             .fillMaxWidth()
             .height(dotSize + 4.dp)
     ) {
+        val phase = phaseState.value
         val w = size.width
         val dotPx = dotSize.toPx()
         val y = (size.height - dotPx) / 2f
@@ -395,10 +453,8 @@ fun MetroProgressDots(
         for (i in 0 until dotCount) {
             val raw = (phase - i * stagger)
             val t = ((raw % 1f) + 1f) % 1f
-            // Active window [0.0, 0.78]; pause briefly before next wave
             if (t > 0.78f) continue
             val u = t / 0.78f
-            // Classic WP8 S-curve: fast entry -> slow cruise across center -> fast exit
             val xNorm = when {
                 u < 0.30f -> {
                     val p = u / 0.30f

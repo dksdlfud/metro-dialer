@@ -1,5 +1,7 @@
 package com.metrodialer.app.data
 
+import androidx.compose.runtime.Immutable
+
 enum class CallLogType {
     INCOMING,
     OUTGOING,
@@ -7,6 +9,7 @@ enum class CallLogType {
     REJECTED
 }
 
+@Immutable
 data class ContactItem(
     val id: String,
     val name: String,
@@ -16,6 +19,7 @@ data class ContactItem(
     val isFavorite: Boolean = false
 )
 
+@Immutable
 data class CallLogItem(
     val id: String,
     val name: String?,
@@ -26,6 +30,7 @@ data class CallLogItem(
     val count: Int = 1
 )
 
+@Immutable
 data class T9MatchResult(
     val contact: ContactItem,
     val matchedByNumber: Boolean,
@@ -33,6 +38,7 @@ data class T9MatchResult(
     val score: Int
 )
 
+@Immutable
 data class SpeedDialSlot(
     val slotNumber: Int, // 1..9
     val contact: ContactItem?

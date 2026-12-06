@@ -437,7 +437,7 @@ fun MetroRingPivot(
             }
         }
 
-        // Pivot Page Viewport with Live Panning & Fly-out/Fly-in Choreography
+        // Pivot Page Viewport with Zero-Recomposition GPU Layer Panning & Fly-out/Fly-in
         Box(
             modifier = Modifier
                 .fillMaxWidth()
@@ -454,9 +454,8 @@ fun MetroRingPivot(
         ) {
             val active = state.currentPage
             val neighbor = state.neighborPage
-            val w = state.pageWidthPx
 
-            // Active page
+            // Active page: reads dragDxPx / contentTranslationXPx / contentAlpha ONLY in graphicsLayer
             Box(
                 modifier = Modifier
                     .fillMaxSize()
@@ -468,14 +467,15 @@ fun MetroRingPivot(
                 pageContent(active)
             }
 
-            // Live neighbor page seamlessly attached during drag
+            // Live neighbor page: reads dragDxPx & pageWidthPx ONLY in graphicsLayer (zero recomposition per drag px!)
             if (neighbor >= 0 && neighbor != active) {
-                val neighborOffset = if (state.dragDxPx < 0f) state.dragDxPx + w else state.dragDxPx - w
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
                         .graphicsLayer {
-                            translationX = neighborOffset
+                            val dx = state.dragDxPx
+                            val w = state.pageWidthPx
+                            translationX = if (dx < 0f) dx + w else dx - w
                         }
                 ) {
                     pageContent(neighbor)

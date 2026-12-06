@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 72" width="380" height="72" role="img" aria-label="Open MetroDialer Download Page">
+  <defs>
+    <style>
+      .f-sans { font-family: 'Segoe UI', 'Malgun Gothic', 'Apple SD Gothic Neo', sans-serif; }
+      .f-semi { font-family: 'Segoe UI Semibold', 'Segoe UI', 'Malgun Gothic', sans-serif; font-weight: 600; }
+    </style>
+  </defs>
+  <rect x="0" y="0" width="380" height="72" fill="#0050EF"/>
+  <rect x="0" y="0" width="6" height="72" fill="#1BA1E2"/>
+  <g transform="translate(24, 21)" stroke="#FFFFFF" stroke-width="2.2" fill="none" stroke-linecap="butt" stroke-linejoin="miter">
+    <rect x="0" y="4" width="26" height="22"/>
+    <line x1="0" y1="10" x2="26" y2="10"/>
+    <polyline points="16,14 21,14 21,19"/>
+    <line x1="12" y1="22" x2="21" y2="14"/>
+  </g>
+  <text x="66" y="34" class="f-semi" font-size="17" fill="#FFFFFF">다운로드 &amp; 소개 페이지 열기</text>
+  <text x="66" y="54" class="f-sans" font-size="12" fill="#CFE0FF">dksdlfud.github.io/metro-dialer</text>
+</svg>

@@ -1,0 +1,87 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 356" width="1200" height="356" role="img" aria-label="Windows Phone 8.1 Live Tile Feature Grid">
+  <defs>
+    <style>
+      .f-sans { font-family: 'Segoe UI', 'Malgun Gothic', 'Apple SD Gothic Neo', -apple-system, sans-serif; }
+      .f-light { font-family: 'Segoe UI Light', 'Segoe UI', 'Malgun Gothic', sans-serif; font-weight: 200; }
+      .f-semi { font-family: 'Segoe UI Semibold', 'Segoe UI', 'Malgun Gothic', sans-serif; font-weight: 600; }
+    </style>
+  </defs>
+
+  <!-- Pure Black WP8 Start Canvas -->
+  <rect x="0" y="0" width="1200" height="356" fill="#000000"/>
+
+  <!-- Row 1 (3 Metro Feature Tiles, 12px WP8 gap) -->
+  <!-- Tile 1: Cobalt - Infinite Ring Pivot -->
+  <g transform="translate(24, 20)">
+    <rect x="0" y="0" width="376" height="152" fill="#0050EF"/>
+    <g transform="translate(306, 22)" stroke="#FFFFFF" stroke-width="2.2" fill="none" stroke-linecap="butt" stroke-linejoin="miter" opacity="0.88">
+      <rect x="0" y="0" width="44" height="30"/>
+      <path d="M12 15 L32 15 M25 8 L32 15 L25 22"/>
+    </g>
+    <text x="22" y="42" class="f-semi" font-size="11.5" fill="#CFE0FF" letter-spacing="1.6">PIVOT ENGINE</text>
+    <text x="22" y="96" class="f-light" font-size="28" fill="#FFFFFF">무한 순환 링 피벗</text>
+    <text x="22" y="128" class="f-sans" font-size="13.5" fill="#E3ECFF">키패드 / 최근 통화 / 연락처 / 단축번호 1:1 트래킹</text>
+  </g>
+
+  <!-- Tile 2: Cyan - T9 Korean Choseong Search -->
+  <g transform="translate(412, 20)">
+    <rect x="0" y="0" width="376" height="152" fill="#1BA1E2"/>
+    <g transform="translate(310, 22)" stroke="#FFFFFF" stroke-width="2.4" fill="none" stroke-linecap="butt" stroke-linejoin="miter" opacity="0.9">
+      <circle cx="24" cy="14" r="11"/>
+      <line x1="16" y1="22" x2="4" y2="34"/>
+    </g>
+    <text x="22" y="42" class="f-semi" font-size="11.5" fill="#DAF4FF" letter-spacing="1.6">INSTANT SEARCH</text>
+    <text x="22" y="96" class="f-light" font-size="28" fill="#FFFFFF">한글 초성 T9 검색</text>
+    <text x="22" y="128" class="f-sans" font-size="13.5" fill="#EAF9FF">초성/영문 실시간 매칭, 자동 하이픈, 비동기 DTMF</text>
+  </g>
+
+  <!-- Tile 3: Emerald - Native InCallService -->
+  <g transform="translate(800, 20)">
+    <rect x="0" y="0" width="376" height="152" fill="#008A00"/>
+    <g transform="translate(316, 20) scale(1.7)" opacity="0.9">
+      <path d="M5.6 3.2 L9.4 3.2 L10.8 8.6 L8.1 10.2 C9.4 12.9 11.1 14.6 13.8 15.9 L15.4 13.2 L20.8 14.6 L20.8 18.4 C20.8 20.0 19.4 21.0 17.6 20.8 C9.8 20.0 4.0 14.2 3.2 6.4 C3.0 4.6 4.0 3.2 5.6 3.2 Z" fill="#FFFFFF"/>
+    </g>
+    <text x="22" y="42" class="f-semi" font-size="11.5" fill="#C9F7C9" letter-spacing="1.6">TELECOM INCALL</text>
+    <text x="22" y="96" class="f-light" font-size="28" fill="#FFFFFF">기본 전화 앱 완벽 연동</text>
+    <text x="22" y="128" class="f-sans" font-size="13.5" fill="#E3FFE3">InCallService, 근접 센서 화면 끄기, 통화 중 알림</text>
+  </g>
+
+  <!-- Row 2 (3 Metro Feature Tiles) -->
+  <!-- Tile 4: Orange - 3D Flip Live Tiles -->
+  <g transform="translate(24, 184)">
+    <rect x="0" y="0" width="376" height="152" fill="#FA6800"/>
+    <g transform="translate(312, 22)" fill="#FFFFFF" opacity="0.9">
+      <rect x="0" y="0" width="38" height="17"/>
+      <rect x="0" y="21" width="17" height="17"/>
+      <rect x="21" y="21" width="17" height="17"/>
+    </g>
+    <text x="22" y="42" class="f-semi" font-size="11.5" fill="#FFE4CE" letter-spacing="1.6">LIVE TILES</text>
+    <text x="22" y="96" class="f-light" font-size="28" fill="#FFFFFF">3D 플립 단축번호</text>
+    <text x="22" y="128" class="f-sans" font-size="13.5" fill="#FFF0E3">4x2 와이드 + 2x2 미디엄 라이브 타일 / 서비스 카드</text>
+  </g>
+
+  <!-- Tile 5: Magenta - WP8 3D Motion & Jump List -->
+  <g transform="translate(412, 184)">
+    <rect x="0" y="0" width="376" height="152" fill="#D80073"/>
+    <g transform="translate(312, 22)" stroke="#FFFFFF" stroke-width="2" fill="none" opacity="0.9">
+      <polygon points="4,4 38,0 38,34 4,30"/>
+      <line x1="14" y1="12" x2="28" y2="12"/>
+      <line x1="14" y1="20" x2="26" y2="20"/>
+    </g>
+    <text x="22" y="42" class="f-semi" font-size="11.5" fill="#FFD1EA" letter-spacing="1.6">WP8 PHYSICS</text>
+    <text x="22" y="96" class="f-light" font-size="28" fill="#FFFFFF">3D 물리 모션 &amp; 점프 리스트</text>
+    <text x="22" y="128" class="f-sans" font-size="13.5" fill="#FFE6F3">방향성 3D 틸트, 턴스타일/깃털 전환, 스위블 캐스케이드</text>
+  </g>
+
+  <!-- Tile 6: Teal - Offline Security & 20 Accents -->
+  <g transform="translate(800, 184)">
+    <rect x="0" y="0" width="376" height="152" fill="#00ABA9"/>
+    <g transform="translate(314, 20)" stroke="#FFFFFF" stroke-width="2.2" fill="none" stroke-linecap="butt" stroke-linejoin="miter" opacity="0.92">
+      <path d="M18 2 L34 8 L34 20 C34 30 26 36 18 40 C10 36 2 30 2 20 L2 8 Z"/>
+      <polyline points="11,20 16,25 26,15"/>
+    </g>
+    <text x="22" y="42" class="f-semi" font-size="11.5" fill="#CCFBF9" letter-spacing="1.6">ZERO TRACKING</text>
+    <text x="22" y="96" class="f-light" font-size="28" fill="#FFFFFF">100% 오프라인 무료 앱</text>
+    <text x="22" y="128" class="f-sans" font-size="13.5" fill="#E3FFFE">인터넷 권한 없음, 광고 없음, 공식 20색 + 다크/라이트</text>
+  </g>
+</svg>

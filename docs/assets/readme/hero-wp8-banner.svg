@@ -1,0 +1,109 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 340" width="1200" height="340" role="img" aria-label="MetroDialer v1.1.0 Windows Phone 8.1 Hero Banner">
+  <defs>
+    <style>
+      .f-sans { font-family: 'Segoe UI', 'Malgun Gothic', 'Apple SD Gothic Neo', -apple-system, sans-serif; }
+      .f-light { font-family: 'Segoe UI Light', 'Segoe UI', 'Malgun Gothic', sans-serif; font-weight: 200; }
+      .f-semi { font-family: 'Segoe UI Semibold', 'Segoe UI', 'Malgun Gothic', sans-serif; font-weight: 600; }
+    </style>
+  </defs>
+
+  <!-- Pure WP8 OLED Black Canvas -->
+  <rect x="0" y="0" width="1200" height="340" fill="#000000"/>
+
+  <!-- WP8 Top Cobalt Accent Strip -->
+  <rect x="0" y="0" width="1200" height="6" fill="#0050EF"/>
+
+  <!-- Authentic WP8 5-Dot Indeterminate Progress Bar -->
+  <rect x="56" y="20" width="5" height="5" fill="#1BA1E2"/>
+  <rect x="74" y="20" width="5" height="5" fill="#1BA1E2"/>
+  <rect x="92" y="20" width="5" height="5" fill="#1BA1E2"/>
+  <rect x="110" y="20" width="5" height="5" fill="#1BA1E2" opacity="0.65"/>
+  <rect x="128" y="20" width="5" height="5" fill="#1BA1E2" opacity="0.35"/>
+
+  <!-- Left WP8 Panorama Typography Block -->
+  <text x="56" y="66" class="f-semi" font-size="13" fill="#1BA1E2" letter-spacing="2.4">WINDOWS PHONE 8.1 + HARMONYOS DUAL UI</text>
+
+  <text x="52" y="148" class="f-light" font-size="72" fill="#FFFFFF" letter-spacing="-1.5">메트로 전화</text>
+
+  <text x="56" y="186" class="f-sans" font-size="22" fill="#A8A8A8" font-weight="300">MetroDialer v1.1.0  /  Android Native Phone Dialer</text>
+
+  <!-- WP8 Flat Spec Micro-Tiles Row -->
+  <g transform="translate(56, 218)">
+    <!-- Tile 1: Version & Size -->
+    <rect x="0" y="0" width="136" height="68" fill="#0050EF"/>
+    <text x="14" y="34" class="f-light" font-size="26" fill="#FFFFFF">1.15 MB</text>
+    <text x="14" y="55" class="f-sans" font-size="11.5" fill="#DDE9FF">R8 초경량 APK</text>
+
+    <!-- Tile 2: Min Android -->
+    <rect x="146" y="0" width="144" height="68" fill="#1F1F1F"/>
+    <rect x="146" y="0" width="4" height="68" fill="#1BA1E2"/>
+    <text x="162" y="34" class="f-light" font-size="23" fill="#FFFFFF">Android 6+</text>
+    <text x="162" y="55" class="f-sans" font-size="11.5" fill="#999999">API 23 이상 지원</text>
+
+    <!-- Tile 3: Offline Security -->
+    <rect x="300" y="0" width="150" height="68" fill="#1F1F1F"/>
+    <rect x="300" y="0" width="4" height="68" fill="#008A00"/>
+    <text x="316" y="34" class="f-light" font-size="22" fill="#FFFFFF">오프라인 보안</text>
+    <text x="316" y="55" class="f-sans" font-size="11.5" fill="#999999">INTERNET 권한 없음</text>
+
+    <!-- Tile 4: Dual Style -->
+    <rect x="460" y="0" width="150" height="68" fill="#1F1F1F"/>
+    <rect x="460" y="0" width="4" height="68" fill="#FA6800"/>
+    <text x="476" y="34" class="f-light" font-size="22" fill="#FFFFFF">2가지 풀 UI</text>
+    <text x="476" y="55" class="f-sans" font-size="11.5" fill="#999999">WP8.1 / HarmonyOS</text>
+  </g>
+
+  <!-- Right WP8 Start Screen Live Tile Cluster -->
+  <g transform="translate(744, 34)">
+    <!-- Wide 4x2 Hero Phone Live Tile (Cobalt) -->
+    <rect x="0" y="0" width="268" height="128" fill="#0050EF"/>
+    <!-- Subtle geometric grid highlight -->
+    <rect x="0" y="0" width="268" height="3" fill="#FFFFFF" opacity="0.22"/>
+    <!-- WP8 Solid Handset Glyph -->
+    <g transform="translate(92, 24) scale(2.4)">
+      <path d="M5.6 3.2 L9.4 3.2 L10.8 8.6 L8.1 10.2 C9.4 12.9 11.1 14.6 13.8 15.9 L15.4 13.2 L20.8 14.6 L20.8 18.4 C20.8 20.0 19.4 21.0 17.6 20.8 C9.8 20.0 4.0 14.2 3.2 6.4 C3.0 4.6 4.0 3.2 5.6 3.2 Z" fill="#FFFFFF"/>
+    </g>
+    <text x="164" y="76" class="f-light" font-size="44" fill="#FFFFFF">2</text>
+    <text x="14" y="114" class="f-sans" font-size="14" fill="#FFFFFF">전화</text>
+
+    <!-- Medium 2x2 Tile: Keypad (Cyan) -->
+    <rect x="280" y="0" width="128" height="128" fill="#1BA1E2"/>
+    <g transform="translate(317, 26)" fill="#FFFFFF">
+      <rect x="0" y="0" width="12" height="12"/>
+      <rect x="21" y="0" width="12" height="12"/>
+      <rect x="42" y="0" width="12" height="12"/>
+      <rect x="0" y="21" width="12" height="12"/>
+      <rect x="21" y="21" width="12" height="12"/>
+      <rect x="42" y="21" width="12" height="12"/>
+      <rect x="0" y="42" width="12" height="12"/>
+      <rect x="21" y="42" width="12" height="12"/>
+      <rect x="42" y="42" width="12" height="12"/>
+    </g>
+    <text x="292" y="114" class="f-sans" font-size="14" fill="#FFFFFF">초성 T9</text>
+
+    <!-- Medium 2x2 Tile: People Jump List (Emerald) -->
+    <rect x="0" y="140" width="128" height="128" fill="#008A00"/>
+    <g transform="translate(38, 166) scale(2.2)" fill="#FFFFFF">
+      <circle cx="12" cy="7.5" r="4.1"/>
+      <path d="M4 20.5 C4 15.6 7.6 13.4 12 13.4 C16.4 13.4 20 15.6 20 20.5 Z"/>
+    </g>
+    <text x="14" y="254" class="f-sans" font-size="14" fill="#FFFFFF">연락처</text>
+
+    <!-- Medium 2x2 Tile: Speed Dial Live Tile (Orange) -->
+    <rect x="140" y="140" width="128" height="128" fill="#FA6800"/>
+    <text x="234" y="182" class="f-light" font-size="38" fill="#FFFFFF" opacity="0.32">1</text>
+    <g transform="translate(178, 174) scale(2.2)">
+      <polygon points="12,2.5 14.3,9.2 21.5,9.2 15.6,13.4 17.8,20.2 12,16.0 6.2,20.2 8.4,13.4 2.5,9.2 9.7,9.2" fill="#FFFFFF"/>
+    </g>
+    <text x="154" y="254" class="f-sans" font-size="14" fill="#FFFFFF">단축번호</text>
+
+    <!-- Medium 2x2 Tile: HarmonyOS Dual Style (Magenta + Rounded Inner Preview) -->
+    <rect x="280" y="140" width="128" height="128" fill="#D80073"/>
+    <rect x="312" y="168" width="64" height="52" rx="16" fill="#FFFFFF" opacity="0.92"/>
+    <circle cx="344" cy="194" r="14" fill="#64BB5C"/>
+    <text x="292" y="254" class="f-sans" font-size="14" fill="#FFFFFF">HarmonyOS</text>
+  </g>
+
+  <!-- Subtle Bottom Border -->
+  <rect x="0" y="338" width="1200" height="2" fill="#222222"/>
+</svg>

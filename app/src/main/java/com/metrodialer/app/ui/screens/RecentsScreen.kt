@@ -53,11 +53,15 @@ fun RecentsScreen(
     callLogs: List<CallLogItem>,
     permissionGranted: Boolean,
     visitTrigger: Int,
+    blockingSupported: Boolean = false,
     onRequestPermissions: () -> Unit,
     onCallNumber: (String, String?) -> Unit,
     onSendSms: (String) -> Unit,
     onEditInKeypad: (String) -> Unit,
     onAddContact: (String) -> Unit,
+    onCopyNumber: (String) -> Unit = {},
+    onDeleteLog: (CallLogItem) -> Unit = {},
+    onBlockNumber: (String) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val colors = LocalMetroColors.current
@@ -161,13 +165,23 @@ fun RecentsScreen(
                         index = idx,
                         visitTrigger = visitTrigger,
                         expanded = isExpanded,
+                        blockingSupported = blockingSupported,
                         onToggleExpand = {
                             expandedLogId = if (isExpanded) null else item.id
                         },
                         onCall = { onCallNumber(item.phoneNumber, item.name) },
                         onSms = { onSendSms(item.phoneNumber) },
                         onEditInKeypad = { onEditInKeypad(item.phoneNumber) },
-                        onAddContact = { onAddContact(item.phoneNumber) }
+                        onAddContact = { onAddContact(item.phoneNumber) },
+                        onCopyNumber = { onCopyNumber(item.phoneNumber) },
+                        onDeleteLog = {
+                            expandedLogId = null
+                            onDeleteLog(item)
+                        },
+                        onBlockNumber = {
+                            expandedLogId = null
+                            onBlockNumber(item.phoneNumber)
+                        }
                     )
                     HorizontalDivider(
                         color = colors.divider,
@@ -186,11 +200,15 @@ private fun CallLogMetroRow(
     index: Int,
     visitTrigger: Int,
     expanded: Boolean,
+    blockingSupported: Boolean,
     onToggleExpand: () -> Unit,
     onCall: () -> Unit,
     onSms: () -> Unit,
     onEditInKeypad: () -> Unit,
-    onAddContact: () -> Unit
+    onAddContact: () -> Unit,
+    onCopyNumber: () -> Unit,
+    onDeleteLog: () -> Unit,
+    onBlockNumber: () -> Unit
 ) {
     val colors = LocalMetroColors.current
     val isMissed = item.type == CallLogType.MISSED || item.type == CallLogType.REJECTED
@@ -227,7 +245,8 @@ private fun CallLogMetroRow(
                 backgroundColor = Color.Transparent,
                 pressedColor = colors.surface.copy(alpha = 0.55f),
                 contentAlignment = Alignment.CenterStart,
-                onClick = onToggleExpand
+                onClick = onToggleExpand,
+                onLongClick = onCopyNumber
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -300,36 +319,68 @@ private fun CallLogMetroRow(
         }
 
         AnimatedVisibility(visible = expanded) {
-            Row(
+            Column(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(top = 12.dp),
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                RecentsQuickTile(
-                    icon = MetroIconType.PHONE,
-                    label = "통화",
-                    accentBg = true,
-                    onClick = onCall,
-                    modifier = Modifier.weight(1f)
-                )
-                RecentsQuickTile(
-                    icon = MetroIconType.MESSAGE,
-                    label = "문자",
-                    onClick = onSms,
-                    modifier = Modifier.weight(1f)
-                )
-                RecentsQuickTile(
-                    icon = MetroIconType.DIALPAD,
-                    label = "번호 편집",
-                    onClick = onEditInKeypad,
-                    modifier = Modifier.weight(1f)
-                )
-                if (item.name == null) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
                     RecentsQuickTile(
-                        icon = MetroIconType.PERSON_ADD,
-                        label = "저장",
-                        onClick = onAddContact,
+                        icon = MetroIconType.PHONE,
+                        label = "통화",
+                        accentBg = true,
+                        onClick = onCall,
+                        modifier = Modifier.weight(1f)
+                    )
+                    RecentsQuickTile(
+                        icon = MetroIconType.MESSAGE,
+                        label = "문자",
+                        onClick = onSms,
+                        modifier = Modifier.weight(1f)
+                    )
+                    RecentsQuickTile(
+                        icon = MetroIconType.DIALPAD,
+                        label = "편집",
+                        onClick = onEditInKeypad,
+                        modifier = Modifier.weight(1f)
+                    )
+                    RecentsQuickTile(
+                        icon = MetroIconType.COPY,
+                        label = "복사",
+                        onClick = onCopyNumber,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    if (item.name == null) {
+                        RecentsQuickTile(
+                            icon = MetroIconType.PERSON_ADD,
+                            label = "저장",
+                            onClick = onAddContact,
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                    if (blockingSupported) {
+                        RecentsQuickTile(
+                            icon = MetroIconType.BLOCK,
+                            label = "차단",
+                            dangerTint = true,
+                            onClick = onBlockNumber,
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                    RecentsQuickTile(
+                        icon = MetroIconType.TRASH,
+                        label = if (item.count > 1) "기록 삭제 (${item.count})" else "삭제",
+                        dangerTint = true,
+                        onClick = onDeleteLog,
                         modifier = Modifier.weight(1f)
                     )
                 }
@@ -344,13 +395,26 @@ private fun RecentsQuickTile(
     label: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    accentBg: Boolean = false
+    accentBg: Boolean = false,
+    dangerTint: Boolean = false
 ) {
     val colors = LocalMetroColors.current
+    val bg = when {
+        accentBg -> colors.accent
+        dangerTint -> colors.endCallRed.copy(alpha = 0.22f)
+        else -> colors.surface
+    }
+    val pressed = when {
+        accentBg -> colors.accentDark
+        dangerTint -> colors.endCallRed
+        else -> colors.accent
+    }
+    val contentTint = if (accentBg) colors.onAccent else colors.foreground
+    val textTint = if (accentBg) colors.onAccent else colors.textPrimary
     MetroTileSurface(
-        modifier = modifier.height(42.dp),
-        backgroundColor = if (accentBg) colors.accent else colors.surface,
-        pressedColor = if (accentBg) colors.accentDark else colors.accent,
+        modifier = modifier.height(40.dp),
+        backgroundColor = bg,
+        pressedColor = pressed,
         onClick = onClick
     ) {
         Row(
@@ -359,13 +423,13 @@ private fun RecentsQuickTile(
         ) {
             MetroIcon(
                 type = icon,
-                tint = if (accentBg) colors.onAccent else colors.foreground,
-                size = 16.dp
+                tint = contentTint,
+                size = 15.dp
             )
             Spacer(modifier = Modifier.width(5.dp))
             Text(
                 text = label,
-                color = if (accentBg) colors.onAccent else colors.textPrimary,
+                color = textTint,
                 fontSize = 12.sp,
                 maxLines = 1
             )

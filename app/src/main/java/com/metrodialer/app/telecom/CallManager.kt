@@ -9,6 +9,9 @@ import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.VibrationEffect
+import android.os.Vibrator
+import android.os.VibratorManager
 import android.provider.Settings
 import android.telecom.Call
 import android.telecom.CallAudioState
@@ -16,6 +19,7 @@ import android.telecom.InCallService
 import android.telecom.PhoneAccountHandle
 import android.telecom.TelecomManager
 import android.telecom.VideoProfile
+import androidx.compose.runtime.Immutable
 import androidx.core.content.ContextCompat
 import com.metrodialer.app.data.DialerRepository
 import com.metrodialer.app.util.PhoneFormatUtil
@@ -40,13 +44,16 @@ enum class CallStatus {
     DISCONNECTED
 }
 
+@Immutable
 data class SimAccountOption(
     val handle: PhoneAccountHandle,
     val label: String
 )
 
+@Immutable
 data class ActiveCallUiState(
     val callerName: String?,
+    val callerPhotoUri: String? = null,
     val phoneNumber: String,
     val status: CallStatus,
     val connectedAtMillis: Long? = null,
@@ -99,12 +106,12 @@ object CallManager {
         }
     }
 
-    /**
-     * Sets an immediate optimistic DIALING state and launches InCallActivity from foreground
-     * MainActivity before Telecom binds InCallService. Prevents Android 14+/OEM BAL blocks on
-     * outgoing calls and gives instant visual feedback.
-     */
-    fun prepareOutgoingCallUi(context: Context, rawNumber: String, knownName: String? = null) {
+    fun prepareOutgoingCallUi(
+        context: Context,
+        rawNumber: String,
+        knownName: String? = null,
+        knownPhotoUri: String? = null
+    ) {
         val formatted = PhoneFormatUtil.formatKoreanPhoneNumber(rawNumber)
         clearJob?.cancel()
         optimisticTimeoutJob?.cancel()
@@ -112,25 +119,29 @@ object CallManager {
 
         val optimisticState = ActiveCallUiState(
             callerName = knownName,
+            callerPhotoUri = knownPhotoUri,
             phoneNumber = formatted,
             status = CallStatus.DIALING
         )
         _activeCall.value = optimisticState
 
-        // Resolve contact name asynchronously while dialing
-        if (knownName == null && rawNumber.isNotBlank()) {
+        if ((knownName == null || knownPhotoUri == null) && rawNumber.isNotBlank()) {
             val appCtx = context.applicationContext
             scope.launch {
-                val resolved = withContext(Dispatchers.IO) {
-                    DialerRepository(appCtx).lookupContactNameSync(rawNumber)
+                val profile = withContext(Dispatchers.IO) {
+                    DialerRepository(appCtx).lookupContactProfileSync(rawNumber)
                 }
-                if (resolved != null && sessionToken == token) {
-                    _activeCall.update { it?.copy(callerName = it.callerName ?: resolved) }
+                if (sessionToken == token && (profile.displayName != null || profile.photoUri != null)) {
+                    _activeCall.update {
+                        it?.copy(
+                            callerName = it.callerName ?: profile.displayName,
+                            callerPhotoUri = it.callerPhotoUri ?: profile.photoUri
+                        )
+                    }
                 }
             }
         }
 
-        // Launch InCallActivity from foreground context so BAL never blocks it
         val intent = Intent(context, InCallActivity::class.java).apply {
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)
         }
@@ -139,7 +150,6 @@ object CallManager {
         } catch (_: Throwable) {
         }
 
-        // Safety watchdog: if Telecom never delivers onCallAdded within 5s, clear optimistic state
         optimisticTimeoutJob = scope.launch {
             delay(5000L)
             if (currentCall == null && sessionToken == token) {
@@ -159,11 +169,12 @@ object CallManager {
 
         val rawNumber = call.details?.handle?.schemeSpecificPart.orEmpty()
         val existing = _activeCall.value
+        val sameNumber = rawNumber.isBlank() ||
+            (existing != null && PhoneFormatUtil.digitsOnly(existing.phoneNumber) == PhoneFormatUtil.digitsOnly(rawNumber))
+
         val displayName = call.details?.callerDisplayName?.takeIf { it.isNotBlank() }
-            ?: existing?.callerName?.takeIf {
-                rawNumber.isBlank() ||
-                    PhoneFormatUtil.digitsOnly(existing.phoneNumber) == PhoneFormatUtil.digitsOnly(rawNumber)
-            }
+            ?: if (sameNumber) existing?.callerName else null
+        val photoUri = if (sameNumber) existing?.callerPhotoUri else null
 
         val stateInt = getCallState(call)
         val status = mapState(stateInt)
@@ -177,6 +188,7 @@ object CallManager {
 
         val newState = ActiveCallUiState(
             callerName = displayName,
+            callerPhotoUri = photoUri,
             phoneNumber = formattedNumber,
             status = status,
             connectedAtMillis = if (status == CallStatus.ACTIVE) System.currentTimeMillis() else null,
@@ -189,17 +201,19 @@ object CallManager {
         _activeCall.value = newState
         CallNotificationManager.update(context.applicationContext, newState)
 
-        // Resolve contact name asynchronously so onCallAdded never blocks UI launch
-        if (displayName == null && rawNumber.isNotBlank()) {
+        if ((displayName == null || photoUri == null) && rawNumber.isNotBlank()) {
             val appCtx = context.applicationContext
             scope.launch {
-                val resolved = withContext(Dispatchers.IO) {
-                    DialerRepository(appCtx).lookupContactNameSync(rawNumber)
+                val profile = withContext(Dispatchers.IO) {
+                    DialerRepository(appCtx).lookupContactProfileSync(rawNumber)
                 }
-                if (resolved != null && sessionToken == token) {
+                if (sessionToken == token && (profile.displayName != null || profile.photoUri != null)) {
                     var updated: ActiveCallUiState? = null
                     _activeCall.update { prev ->
-                        prev?.copy(callerName = prev.callerName ?: resolved).also { updated = it }
+                        prev?.copy(
+                            callerName = prev.callerName ?: profile.displayName,
+                            callerPhotoUri = prev.callerPhotoUri ?: profile.photoUri
+                        ).also { updated = it }
                     }
                     CallNotificationManager.update(appCtx, updated)
                 }
@@ -209,11 +223,17 @@ object CallManager {
 
     fun onCallRemoved(call: Call) {
         if (currentCall == call) {
+            val prevStatus = _activeCall.value?.status
             call.unregisterCallback(callCallback)
             currentCall = null
             val token = sessionToken
             _activeCall.update { it?.copy(status = CallStatus.DISCONNECTED, pendingSimOptions = emptyList()) }
-            inCallService?.let { CallNotificationManager.cancel(it.applicationContext) }
+            inCallService?.let { svc ->
+                CallNotificationManager.cancel(svc.applicationContext)
+                if (prevStatus == CallStatus.ACTIVE || prevStatus == CallStatus.HOLDING) {
+                    vibrateShortIfEnabled(svc.applicationContext, 45L)
+                }
+            }
             clearJob?.cancel()
             clearJob = scope.launch {
                 delay(650L)
@@ -244,6 +264,12 @@ object CallManager {
         val ctx = inCallService?.applicationContext
         val simOptions = if (ctx != null) resolveSimOptionsIfNeeded(ctx, call, stateInt) else emptyList()
 
+        val prevStatus = _activeCall.value?.status
+        if (ctx != null && prevStatus == CallStatus.DIALING && status == CallStatus.ACTIVE) {
+            // Short tactile pulse when the remote party answers an outgoing call
+            vibrateShortIfEnabled(ctx, 60L)
+        }
+
         var latest: ActiveCallUiState? = null
         _activeCall.update { prev ->
             val connectedAt = when {
@@ -252,6 +278,7 @@ object CallManager {
             }
             ActiveCallUiState(
                 callerName = displayName ?: prev?.callerName,
+                callerPhotoUri = prev?.callerPhotoUri,
                 phoneNumber = if (rawNumber.isNotEmpty()) {
                     PhoneFormatUtil.formatKoreanPhoneNumber(rawNumber)
                 } else {
@@ -268,6 +295,26 @@ object CallManager {
             ).also { latest = it }
         }
         ctx?.let { CallNotificationManager.update(it, latest) }
+    }
+
+    @SuppressLint("MissingPermission")
+    @Suppress("DEPRECATION")
+    private fun vibrateShortIfEnabled(context: Context, durationMs: Long) {
+        try {
+            if (!DialerRepository(context).loadSettings().vibrateOnConnect) return
+            val vibrator: Vibrator? = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                context.getSystemService(VibratorManager::class.java)?.defaultVibrator
+            } else {
+                context.getSystemService(Vibrator::class.java)
+            }
+            if (vibrator == null || !vibrator.hasVibrator()) return
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                vibrator.vibrate(VibrationEffect.createOneShot(durationMs, VibrationEffect.DEFAULT_AMPLITUDE))
+            } else {
+                vibrator.vibrate(durationMs)
+            }
+        } catch (_: Throwable) {
+        }
     }
 
     @SuppressLint("MissingPermission")
@@ -334,7 +381,6 @@ object CallManager {
         val state = _activeCall.value ?: return
         val call = currentCall
         if (call == null) {
-            // Canceling an optimistic dialing UI before Telecom bound
             optimisticTimeoutJob?.cancel()
             _activeCall.value = null
             return
@@ -343,6 +389,37 @@ object CallManager {
             call.reject(false, null)
         } else {
             call.disconnect()
+        }
+    }
+
+    /**
+     * Rejects an incoming call with a quick SMS preset message and opens the user's SMS app
+     * pre-populated with the reply (works reliably across Korean VoLTE carriers without SEND_SMS).
+     */
+    fun rejectWithQuickReply(context: Context, message: String) {
+        val number = _activeCall.value?.phoneNumber.orEmpty()
+        val call = currentCall
+        if (call != null) {
+            try {
+                call.reject(true, message)
+            } catch (_: Throwable) {
+                call.reject(false, null)
+            }
+        } else {
+            optimisticTimeoutJob?.cancel()
+            _activeCall.value = null
+        }
+
+        val cleanNum = PhoneFormatUtil.stripToDialable(number)
+        if (cleanNum.isNotEmpty()) {
+            try {
+                val smsIntent = Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:$cleanNum")).apply {
+                    putExtra("sms_body", message)
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                }
+                context.startActivity(smsIntent)
+            } catch (_: Throwable) {
+            }
         }
     }
 
@@ -388,15 +465,13 @@ object CallManager {
         }
     }
 
-    /**
-     * Places a phone call via Android TelecomManager.
-     * - If CALL_PHONE permission is missing, returns NEED_CALL_PERMISSION so UI requests it
-     *   (avoiding an ACTION_DIAL loop back into our own MainActivity when we are the default dialer).
-     * - When we ARE the default dialer, prepares and opens InCallActivity from foreground first
-     *   so Android 14+/OEM BAL never suppresses our own In-Call UI.
-     */
     @SuppressLint("MissingPermission")
-    fun placeRealCall(context: Context, rawNumber: String, knownName: String? = null): CallPlacementResult {
+    fun placeRealCall(
+        context: Context,
+        rawNumber: String,
+        knownName: String? = null,
+        knownPhotoUri: String? = null
+    ): CallPlacementResult {
         val dialable = PhoneFormatUtil.stripToDialable(rawNumber)
         if (dialable.isEmpty()) return CallPlacementResult.FAILED
 
@@ -414,7 +489,7 @@ object CallManager {
         return try {
             val telecom = context.getSystemService(TelecomManager::class.java)
             if (defaultDialer) {
-                prepareOutgoingCallUi(context, dialable, knownName)
+                prepareOutgoingCallUi(context, dialable, knownName, knownPhotoUri)
             }
             if (telecom != null) {
                 telecom.placeCall(uri, Bundle())

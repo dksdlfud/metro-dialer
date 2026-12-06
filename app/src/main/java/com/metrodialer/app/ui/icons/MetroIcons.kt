@@ -52,7 +52,9 @@ enum class MetroIconType {
     CLOSE,
     CHECK,
     TRASH,
-    ADD
+    ADD,
+    COPY,
+    BLOCK
 }
 
 @Composable
@@ -394,6 +396,35 @@ private fun DrawScope.drawMetroGlyph(type: MetroIconType, color: Color, stroke: 
         MetroIconType.ADD -> {
             drawLine(color, Offset(12f, 4.5f), Offset(12f, 19.5f), strokeWidth = stroke.width)
             drawLine(color, Offset(4.5f, 12f), Offset(19.5f, 12f), strokeWidth = stroke.width)
+        }
+
+        MetroIconType.COPY -> {
+            // Two overlapping sharp WP8 rectangles
+            drawRect(
+                color = color,
+                topLeft = Offset(8.5f, 7.5f),
+                size = Size(11.5f, 13.0f),
+                style = stroke
+            )
+            val back = Path().apply {
+                moveTo(5.0f, 16.5f)
+                lineTo(4.0f, 16.5f)
+                lineTo(4.0f, 3.5f)
+                lineTo(15.5f, 3.5f)
+                lineTo(15.5f, 4.5f)
+            }
+            drawPath(back, color = color, style = stroke)
+        }
+
+        MetroIconType.BLOCK -> {
+            // Sharp geometric prohibited circle + diagonal bar
+            drawCircle(
+                color = color,
+                radius = 8.5f,
+                center = Offset(12f, 12f),
+                style = stroke
+            )
+            drawLine(color, Offset(6.2f, 6.2f), Offset(17.8f, 17.8f), strokeWidth = stroke.width)
         }
     }
 }

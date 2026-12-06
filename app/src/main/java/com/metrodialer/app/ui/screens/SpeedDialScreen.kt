@@ -6,6 +6,7 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -40,8 +41,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -51,6 +54,7 @@ import com.metrodialer.app.data.CallLogItem
 import com.metrodialer.app.data.CallLogType
 import com.metrodialer.app.data.ContactItem
 import com.metrodialer.app.data.SpeedDialSlot
+import com.metrodialer.app.engine.rememberContactPhoto
 import com.metrodialer.app.ui.components.MetroAvatarTile
 import com.metrodialer.app.ui.components.MetroTileSurface
 import com.metrodialer.app.ui.icons.MetroIcon
@@ -338,7 +342,8 @@ fun SpeedDialScreen(
                                 label = contact.name,
                                 backgroundColor = colors.accent,
                                 textColor = colors.onAccent,
-                                sizeDp = 40
+                                sizeDp = 40,
+                                photoUri = contact.photoUri
                             )
                             Spacer(modifier = Modifier.width(12.dp))
                             Column {
@@ -383,6 +388,7 @@ private fun MetroFlipLiveTile(
 ) {
     val colors = LocalMetroColors.current
     val density = LocalDensity.current.density
+    val contactPhoto = rememberContactPhoto(contact.photoUri)
 
     var renderedBack by remember { mutableStateOf(false) }
     val flipAngle = remember { Animatable(0f) }
@@ -429,89 +435,176 @@ private fun MetroFlipLiveTile(
                 }
                 .background(colors.accent)
                 .clipToBounds()
-                .padding(12.dp)
         ) {
             if (!renderedBack) {
-                // FRONT FACE (WP8 Iconic Live Tile Template)
-                Text(
-                    text = slotNumber.toString(),
-                    color = Color.White.copy(alpha = 0.22f),
-                    fontSize = if (isWide) 64.sp else 48.sp,
-                    fontWeight = FontWeight.ExtraLight,
-                    modifier = Modifier.align(Alignment.TopEnd)
-                )
-
-                // Center Iconic Glyph + Missed-Call Count (exact WP8 Iconic layout)
-                Row(
-                    modifier = Modifier.align(Alignment.Center),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.Center
-                ) {
-                    MetroIcon(
-                        type = MetroIconType.PHONE,
-                        tint = Color.White,
-                        size = if (isWide) 44.dp else 38.dp
+                if (contactPhoto != null) {
+                    // FRONT FACE (WP8 People Hub Full-Bleed Contact Photo Live Tile!)
+                    Image(
+                        bitmap = contactPhoto,
+                        contentDescription = contact.name,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize()
                     )
-                    if (summary.missedCount > 0) {
-                        Spacer(modifier = Modifier.width(10.dp))
+                    // Subtle top-right & bottom gradient scrim so white WP8 text stays razor sharp
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(
+                                Brush.verticalGradient(
+                                    0.0f to Color(0x55000000),
+                                    0.35f to Color.Transparent,
+                                    0.60f to Color(0x38000000),
+                                    1.0f to Color(0xCC000000)
+                                )
+                            )
+                    )
+                    // Top-right slot index + missed-call badge
+                    Row(
+                        modifier = Modifier
+                            .align(Alignment.TopEnd)
+                            .padding(10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        if (summary.missedCount > 0) {
+                            Box(
+                                modifier = Modifier
+                                    .background(colors.accent)
+                                    .padding(horizontal = 6.dp, vertical = 2.dp)
+                            ) {
+                                Text(
+                                    text = summary.missedCount.coerceAtMost(99).toString(),
+                                    color = Color.White,
+                                    fontSize = 14.sp,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                            }
+                        }
                         Text(
-                            text = summary.missedCount.coerceAtMost(99).toString(),
-                            color = Color.White,
-                            fontSize = if (isWide) 36.sp else 30.sp,
+                            text = slotNumber.toString(),
+                            color = Color.White.copy(alpha = 0.78f),
+                            fontSize = if (isWide) 28.sp else 22.sp,
                             fontWeight = FontWeight.Light
                         )
                     }
-                }
-
-                // Bottom-left Title (sharp WP8 edge-clipping without ellipsis!)
-                Column(modifier = Modifier.align(Alignment.BottomStart)) {
-                    Text(
-                        text = contact.name,
-                        color = Color.White,
-                        fontSize = if (isWide) 20.sp else 17.sp,
-                        fontWeight = FontWeight.Normal,
-                        maxLines = 1,
-                        overflow = TextOverflow.Clip
-                    )
-                    if (isWide) {
+                    // Bottom-left Title over dark scrim
+                    Column(
+                        modifier = Modifier
+                            .align(Alignment.BottomStart)
+                            .padding(12.dp)
+                    ) {
                         Text(
-                            text = contact.phoneNumber,
-                            color = Color.White.copy(alpha = 0.82f),
-                            fontSize = 12.sp,
+                            text = contact.name,
+                            color = Color.White,
+                            fontSize = if (isWide) 20.sp else 17.sp,
+                            fontWeight = FontWeight.Normal,
                             maxLines = 1,
                             overflow = TextOverflow.Clip
                         )
+                        if (isWide) {
+                            Text(
+                                text = contact.phoneNumber,
+                                color = Color.White.copy(alpha = 0.88f),
+                                fontSize = 12.sp,
+                                maxLines = 1,
+                                overflow = TextOverflow.Clip
+                            )
+                        }
+                    }
+                } else {
+                    // FRONT FACE (WP8 Iconic Live Tile Template when contact has no photo)
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(12.dp)
+                    ) {
+                        Text(
+                            text = slotNumber.toString(),
+                            color = Color.White.copy(alpha = 0.22f),
+                            fontSize = if (isWide) 64.sp else 48.sp,
+                            fontWeight = FontWeight.ExtraLight,
+                            modifier = Modifier.align(Alignment.TopEnd)
+                        )
+
+                        // Center Iconic Glyph + Missed-Call Count (exact WP8 Iconic layout)
+                        Row(
+                            modifier = Modifier.align(Alignment.Center),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.Center
+                        ) {
+                            MetroIcon(
+                                type = MetroIconType.PHONE,
+                                tint = Color.White,
+                                size = if (isWide) 44.dp else 38.dp
+                            )
+                            if (summary.missedCount > 0) {
+                                Spacer(modifier = Modifier.width(10.dp))
+                                Text(
+                                    text = summary.missedCount.coerceAtMost(99).toString(),
+                                    color = Color.White,
+                                    fontSize = if (isWide) 36.sp else 30.sp,
+                                    fontWeight = FontWeight.Light
+                                )
+                            }
+                        }
+
+                        // Bottom-left Title (sharp WP8 edge-clipping without ellipsis!)
+                        Column(modifier = Modifier.align(Alignment.BottomStart)) {
+                            Text(
+                                text = contact.name,
+                                color = Color.White,
+                                fontSize = if (isWide) 20.sp else 17.sp,
+                                fontWeight = FontWeight.Normal,
+                                maxLines = 1,
+                                overflow = TextOverflow.Clip
+                            )
+                            if (isWide) {
+                                Text(
+                                    text = contact.phoneNumber,
+                                    color = Color.White.copy(alpha = 0.82f),
+                                    fontSize = 12.sp,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Clip
+                                )
+                            }
+                        }
                     }
                 }
             } else {
                 // BACK FACE (WP8 Flip Tile Template: 3-line BackContent top + BackTitle bottom-left)
-                Column(
+                Box(
                     modifier = Modifier
-                        .fillMaxWidth()
-                        .align(Alignment.TopStart)
+                        .fillMaxSize()
+                        .padding(12.dp)
                 ) {
-                    summary.backLines.take(3).forEachIndexed { lineIdx, line ->
-                        Text(
-                            text = line,
-                            color = Color.White.copy(alpha = if (lineIdx == 0) 1f else 0.88f),
-                            fontSize = if (lineIdx == 0) 18.sp else 14.sp,
-                            fontWeight = if (lineIdx == 0) FontWeight.Light else FontWeight.Normal,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            lineHeight = 20.sp
-                        )
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .align(Alignment.TopStart)
+                    ) {
+                        summary.backLines.take(3).forEachIndexed { lineIdx, line ->
+                            Text(
+                                text = line,
+                                color = Color.White.copy(alpha = if (lineIdx == 0) 1f else 0.88f),
+                                fontSize = if (lineIdx == 0) 18.sp else 14.sp,
+                                fontWeight = if (lineIdx == 0) FontWeight.Light else FontWeight.Normal,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                lineHeight = 20.sp
+                            )
+                        }
                     }
-                }
 
-                Text(
-                    text = contact.name,
-                    color = Color.White.copy(alpha = 0.92f),
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.Medium,
-                    maxLines = 1,
-                    overflow = TextOverflow.Clip,
-                    modifier = Modifier.align(Alignment.BottomStart)
-                )
+                    Text(
+                        text = contact.name,
+                        color = Color.White.copy(alpha = 0.92f),
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.Medium,
+                        maxLines = 1,
+                        overflow = TextOverflow.Clip,
+                        modifier = Modifier.align(Alignment.BottomStart)
+                    )
+                }
             }
         }
     }

@@ -34,6 +34,7 @@ class InCallActivity : ComponentActivity() {
         val repo = DialerRepository(applicationContext)
         val accent = repo.loadAccent()
         val themeMode = repo.loadThemeMode()
+        val settings = repo.loadSettings()
         val isDark = themeMode == MetroThemeMode.DARK
 
         enableEdgeToEdge(
@@ -91,9 +92,13 @@ class InCallActivity : ComponentActivity() {
                 InCallScreen(
                     callState = active,
                     initialShowKeypad = showKeypadRequested,
+                    swipeUpToAnswer = settings.swipeUpToAnswer,
                     onSelectSimAccount = { handle -> CallManager.selectPhoneAccount(handle) },
                     onAnswer = { CallManager.answer() },
                     onEndCall = { CallManager.rejectOrDisconnect() },
+                    onRejectWithMessage = { msg ->
+                        CallManager.rejectWithQuickReply(this@InCallActivity, msg)
+                    },
                     onToggleSpeaker = { CallManager.toggleSpeaker() },
                     onToggleMute = { CallManager.toggleMute() },
                     onToggleHold = { CallManager.toggleHold() },

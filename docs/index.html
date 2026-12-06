@@ -4,10 +4,11 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>메트로 전화 — Windows Phone 8.1 스타일 안드로이드 전화 앱</title>
-  <meta name="description" content="Windows Phone 8.1 공식 SDK 물리 모션과 디자인을 그대로 구현한 1.14MB 초경량 무료 안드로이드 전화 앱. 광고 없음, 인터넷 권한 없음.">
+  <meta name="description" content="Windows Phone 8.1 정통 3D 물리 모션, MetroCore 27.7배 고속 엔진, 폴더블 2단 분할, 연락처 사진 3D 라이브 타일, 위로 밀어 수신 받기, OS 스팸 차단을 담은 초경량 무료 오픈소스 안드로이드 전화 앱.">
   <meta property="og:title" content="메트로 전화 — Windows Phone 8.1 Metro UI 다이얼러">
-  <meta property="og:description" content="3D 방향성 틸트, 무한 링 피벗, 3D 플립 라이브 타일, 한글 초성 T9 검색. 1.14MB 무료 APK 다운로드.">
-  <meta property="og:image" content="assets/screenshots/keypad.png">
+  <meta property="og:description" content="MetroCore 27.7배 초고속 엔진, 폴더블 2단 분할, 연락처 사진 3D 플립 타일, 위로 밀어 받기, OS 스팸 차단, 인앱 자동 업데이트. 100% 무료 오픈소스 APK.">
+  <meta property="og:image" content="assets/screenshots/foldable_wide.png">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 108 108'%3E%3Crect width='108' height='108' fill='%23109E3A'/%3E%3Cpath d='M36 0v108M72 0v108M0 36h108M0 72h108' stroke='%2316AD43' stroke-width='1.5'/%3E%3Cpath d='M34 24h10l3.5 13-6.5 4c3 6.5 7 10.5 13.5 13.5l4-6.5 13 3.5v10c0 4-3.2 6.5-7.5 6C45 65.5 31 51.5 29 32.5 28.5 28.2 30.8 24 34 24z' fill='%23FFFFFF'/%3E%3Cg fill='%23FFFFFF'%3E%3Crect x='58' y='26' width='6' height='6'/%3E%3Crect x='67' y='26' width='6' height='6'/%3E%3Crect x='76' y='26' width='6' height='6'/%3E%3Crect x='58' y='35' width='6' height='6'/%3E%3Crect x='67' y='35' width='6' height='6'/%3E%3Crect x='76' y='35' width='6' height='6'/%3E%3Crect x='58' y='44' width='6' height='6'/%3E%3Crect x='67' y='44' width='6' height='6'/%3E%3Crect x='76' y='44' width='6' height='6'/%3E%3C/g%3E%3C/svg%3E">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -18,7 +19,19 @@
     <!-- Top Chrome: App Name + Live WP8 Accent & Dark/Light Switcher -->
     <header class="top-chrome">
       <div class="shell-inner top-chrome-row">
-        <div class="app-chrome-title">전화</div>
+        <div class="app-chrome-brand">
+          <svg class="brand-mini-icon" viewBox="0 0 108 108" aria-hidden="true">
+            <rect width="108" height="108" fill="#109E3A"/>
+            <path d="M36 0v108M72 0v108M0 36h108M0 72h108" stroke="#18B146" stroke-width="2"/>
+            <path d="M31 23h11l4 15-7.5 4.5c3.5 7.5 8 12 15.5 15.5l4.5-7.5 15 4v11c0 4.5-3.8 7.5-8.5 7C43.5 70 28 54.5 25.5 33 25 28 27.5 23 31 23z" fill="#FFFFFF"/>
+            <g fill="#FFFFFF">
+              <rect x="59" y="25" width="7" height="7"/><rect x="69" y="25" width="7" height="7"/><rect x="79" y="25" width="7" height="7"/>
+              <rect x="59" y="35" width="7" height="7"/><rect x="69" y="35" width="7" height="7"/><rect x="79" y="35" width="7" height="7"/>
+              <rect x="59" y="45" width="7" height="7"/><rect x="69" y="45" width="7" height="7"/><rect x="79" y="45" width="7" height="7"/>
+            </g>
+          </svg>
+          <span class="app-chrome-title">메트로 전화</span>
+        </div>
         <div class="theme-controls" aria-label="테마 실시간 체험">
           <div class="swatch-row" id="swatchRow"></div>
           <button type="button" class="mode-toggle" id="modeToggle">라이트</button>
@@ -38,17 +51,39 @@
         <div class="pane-scroll">
           <div class="shell-inner hero-grid">
             <div class="hero-copy">
-              <h1 class="hero-title">안드로이드에 돌아온<br>Windows Phone 8.1 전화</h1>
+              <div class="hero-brand-lockup">
+                <div class="hero-icon-tile metro-tile" aria-hidden="true">
+                  <svg viewBox="0 0 108 108">
+                    <rect width="108" height="108" fill="#109E3A"/>
+                    <path d="M36 0v108M72 0v108M0 36h108M0 72h108" stroke="#18B146" stroke-width="1.6"/>
+                    <rect x="0" y="0" width="36" height="36" fill="#0D8831" opacity="0.5"/>
+                    <rect x="72" y="72" width="36" height="36" fill="#0B7B2C" opacity="0.6"/>
+                    <path d="M31 23h11l4 15-7.5 4.5c3.5 7.5 8 12 15.5 15.5l4.5-7.5 15 4v11c0 4.5-3.8 7.5-8.5 7C43.5 70 28 54.5 25.5 33 25 28 27.5 23 31 23z" fill="#FFFFFF"/>
+                    <g fill="#FFFFFF">
+                      <rect x="59" y="25" width="6.5" height="6.5"/><rect x="68.5" y="25" width="6.5" height="6.5"/><rect x="78" y="25" width="6.5" height="6.5"/>
+                      <rect x="59" y="34.5" width="6.5" height="6.5"/><rect x="68.5" y="34.5" width="6.5" height="6.5"/><rect x="78" y="34.5" width="6.5" height="6.5"/>
+                      <rect x="59" y="44" width="6.5" height="6.5"/><rect x="68.5" y="44" width="6.5" height="6.5"/><rect x="78" y="44" width="6.5" height="6.5"/>
+                    </g>
+                  </svg>
+                </div>
+                <div>
+                  <div class="hero-kicker">WINDOWS PHONE 8.1 CLASSIC METRO</div>
+                  <h1 class="hero-title">안드로이드에 돌아온<br>메트로 전화</h1>
+                </div>
+              </div>
+
               <p class="hero-desc">
-                Microsoft WP8 공식 SDK의 <strong>3D 방향성 틸트</strong>, <strong>무한 순환 링 피벗</strong>,
-                <strong>3D 플립 라이브 타일</strong>, <strong>한글 초성 T9 검색</strong>을 그대로 구현한 무료 전화 앱입니다.
+                WP8.1 정통 <strong>3D 방향성 틸트 &amp; 무한 링 피벗</strong>에 자체 고속 엔진 <strong>MetroCore (27.7배)</strong>,
+                <strong>폴더블 2단 분할</strong>, <strong>연락처 사진 3D 라이브 타일</strong>, <strong>위로 밀어 받기 &amp; OS 스팸 차단</strong>까지
+                모두 담은 초경량 무료 오픈소스 전화 앱입니다.
               </p>
 
               <div class="meta-strip">
-                <span class="meta-chip" id="metaVersion">v1.0.0</span>
-                <span class="meta-chip" id="metaSize">1.14 MB</span>
+                <span class="meta-chip meta-accent" id="metaVersion">v1.5.0</span>
+                <span class="meta-chip" id="metaSize">1.16 MB</span>
                 <span class="meta-chip" id="metaAndroid">Android 6.0 이상</span>
-                <span class="meta-chip meta-accent">인터넷 권한 없음</span>
+                <span class="meta-chip">광고 0 / 완전 무료</span>
+                <span class="meta-chip">인앱 자동 업데이트</span>
               </div>
 
               <div class="hero-cta-row">
@@ -58,7 +93,7 @@
                   </svg>
                   <span class="btn-download-text">
                     <span class="btn-main">APK 다운로드</span>
-                    <span class="btn-sub" id="downloadSub">v1.0.0 (1.14 MB)</span>
+                    <span class="btn-sub" id="downloadSub">v1.5.0 (1.16 MB)</span>
                   </span>
                 </a>
 
@@ -67,15 +102,34 @@
                 </button>
               </div>
 
+              <div class="highlights-strip">
+                <div class="hl-item">
+                  <span class="hl-num">27.7×</span>
+                  <span class="hl-label">T9 검색 가속</span>
+                </div>
+                <div class="hl-item">
+                  <span class="hl-num">2단 분할</span>
+                  <span class="hl-label">폴드8·와이드 대응</span>
+                </div>
+                <div class="hl-item">
+                  <span class="hl-num">0%</span>
+                  <span class="hl-label">광고 · 추적 SDK</span>
+                </div>
+              </div>
+
               <div class="trust-inline">
                 <div class="trust-inline-bar"></div>
-                <p>100% 무료, 광고 없음, 인터넷 권한 미포함 오프라인 앱</p>
+                <p>100% 무료 오픈소스 · 연락처와 통화 기록은 기기 밖으로 절대 전송되지 않습니다</p>
               </div>
             </div>
 
             <div class="hero-preview">
               <div class="phone-frame metro-tile" data-goto-pane="1" title="눌러서 전체 화면 갤러리 보기">
                 <img src="assets/screenshots/keypad.png" alt="메트로 전화 키패드 및 초성 T9 검색 화면">
+              </div>
+              <div class="hero-fold-chip metro-tile" data-goto-pane="1" data-jump-shot="assets/screenshots/foldable_wide.png">
+                <span class="fold-dot"></span>
+                <span>폴더블 2단 분할 화면 보기 →</span>
               </div>
               <p class="swipe-hint">좌우로 스와이프하거나 상단 탭을 눌러 이동하세요</p>
             </div>
@@ -88,37 +142,45 @@
         <div class="pane-scroll">
           <div class="shell-inner gallery-layout">
             <div class="gallery-stage">
-              <div class="phone-frame phone-frame-large">
+              <div class="phone-frame phone-frame-large" id="galleryFrame">
                 <img id="galleryImg" src="assets/screenshots/keypad.png" alt="메트로 전화 실제 구동 화면">
               </div>
               <div class="gallery-caption" id="galleryCaption">키패드와 한글 초성 T9 실시간 검색</div>
             </div>
 
             <div class="gallery-controls">
-              <h2 class="sub-heading">실제 구동 화면</h2>
+              <h2 class="sub-heading">실제 구동 화면 (바형 · 폴더블)</h2>
               <div class="shot-grid" id="shotGrid">
                 <button type="button" class="metro-tile shot-btn active" data-src="assets/screenshots/keypad.png" data-caption="키패드와 한글 초성 T9 실시간 검색">
                   <span class="shot-num">01</span>
                   <span class="shot-name">키패드 T9</span>
                 </button>
-                <button type="button" class="metro-tile shot-btn" data-src="assets/screenshots/recents.png" data-caption="최근 통화 기록과 부재중 강조">
+                <button type="button" class="metro-tile shot-btn" data-src="assets/screenshots/foldable_wide.png" data-wide="1" data-caption="갤럭시 폴드·와이드 폴더블 2단 분할 UI (키패드 + 피벗)">
                   <span class="shot-num">02</span>
+                  <span class="shot-name">폴더블 2단 분할</span>
+                </button>
+                <button type="button" class="metro-tile shot-btn" data-src="assets/screenshots/incall.png" data-caption="자체 통화 중 화면 (위로 밀어 받기 · 빠른 문자 답장 · 5점 바)">
+                  <span class="shot-num">03</span>
+                  <span class="shot-name">자체 통화 화면</span>
+                </button>
+                <button type="button" class="metro-tile shot-btn" data-src="assets/screenshots/recents.png" data-caption="최근 통화 연속 묶기, 번호 복사, 원터치 스팸 차단 및 삭제">
+                  <span class="shot-num">04</span>
                   <span class="shot-name">최근 통화</span>
                 </button>
-                <button type="button" class="metro-tile shot-btn" data-src="assets/screenshots/contacts.png" data-caption="연락처와 WP8 사각 초성 헤더">
-                  <span class="shot-num">03</span>
+                <button type="button" class="metro-tile shot-btn" data-src="assets/screenshots/contacts.png" data-caption="연락처 실제 사진 0dp 타일과 WP8 사각 초성 점프 헤더">
+                  <span class="shot-num">05</span>
                   <span class="shot-name">연락처</span>
                 </button>
-                <button type="button" class="metro-tile shot-btn" data-src="assets/screenshots/speed_dial.png" data-caption="와이드와 미디엄 3D 플립 단축번호 타일">
-                  <span class="shot-num">04</span>
-                  <span class="shot-name">단축번호</span>
+                <button type="button" class="metro-tile shot-btn" data-src="assets/screenshots/speed_dial.png" data-caption="연락처 사진 ↔ 최근 통화 3D 플립 단축번호 라이브 타일">
+                  <span class="shot-num">06</span>
+                  <span class="shot-name">3D 라이브 타일</span>
                 </button>
                 <button type="button" class="metro-tile shot-btn" data-src="assets/screenshots/theme.png" data-caption="WP8 공식 20종 액센트와 다크, 라이트 테마">
-                  <span class="shot-num">05</span>
+                  <span class="shot-num">07</span>
                   <span class="shot-name">20종 테마</span>
                 </button>
-                <button type="button" class="metro-tile shot-btn" data-src="assets/screenshots/light.png" data-caption="선명한 Windows Phone 8 라이트 모드">
-                  <span class="shot-num">06</span>
+                <button type="button" class="metro-tile shot-btn" data-src="assets/screenshots/light.png" data-caption="선명한 Windows Phone 8.1 라이트 모드">
+                  <span class="shot-num">08</span>
                   <span class="shot-name">라이트 모드</span>
                 </button>
               </div>
@@ -127,45 +189,103 @@
         </div>
       </section>
 
-      <!-- PANE 2: 핵심 기능 라이브 타일 -->
+      <!-- PANE 2: 핵심 기능 & MetroCore 속도 비교 -->
       <section class="pivot-pane" data-title="기능" data-index="2" role="tabpanel">
         <div class="pane-scroll">
           <div class="shell-inner">
+            <!-- MetroCore Engine Benchmark Block -->
+            <section class="bench-box" aria-label="MetroCore 속도 벤치마크">
+              <div class="bench-head">
+                <div>
+                  <div class="bench-kicker">METROCORE CUSTOM ENGINE</div>
+                  <h2 class="bench-title">기존판 대비 최대 27.7배 빠른 자체 엔진</h2>
+                </div>
+                <span class="bench-badge">연락처 3,000명 실측</span>
+              </div>
+              <div class="bench-rows">
+                <div class="bench-row">
+                  <div class="bench-meta">
+                    <span class="bench-name">초성 T9 실시간 검색 (200회)</span>
+                    <span class="bench-vals"><s>167.2ms</s> → <strong>6.0ms (27.7×)</strong></span>
+                  </div>
+                  <div class="bench-bars">
+                    <div class="bar-track"><div class="bar-fill bar-old" style="width:100%"></div></div>
+                    <div class="bar-track"><div class="bar-fill bar-new" style="width:4%"></div></div>
+                  </div>
+                </div>
+                <div class="bench-row">
+                  <div class="bench-meta">
+                    <span class="bench-name">최근 통화 상대시간 계산 (20,000건)</span>
+                    <span class="bench-vals"><s>99.7ms</s> → <strong>7.8ms (12.8×)</strong></span>
+                  </div>
+                  <div class="bench-bars">
+                    <div class="bar-track"><div class="bar-fill bar-old" style="width:100%"></div></div>
+                    <div class="bar-track"><div class="bar-fill bar-new" style="width:8%"></div></div>
+                  </div>
+                </div>
+                <div class="bench-row">
+                  <div class="bench-meta">
+                    <span class="bench-name">연락처 초성·이름 필터 (100회)</span>
+                    <span class="bench-vals"><s>152.8ms</s> → <strong>14.1ms (10.8×)</strong></span>
+                  </div>
+                  <div class="bench-bars">
+                    <div class="bar-track"><div class="bar-fill bar-old" style="width:100%"></div></div>
+                    <div class="bar-track"><div class="bar-fill bar-new" style="width:9.3%"></div></div>
+                  </div>
+                </div>
+                <div class="bench-row">
+                  <div class="bench-meta">
+                    <span class="bench-name">WP8 물리 이징 LUT (120Hz 프레임)</span>
+                    <span class="bench-vals"><s>77.2ms</s> → <strong>23.8ms (3.3×)</strong></span>
+                  </div>
+                  <div class="bench-bars">
+                    <div class="bar-track"><div class="bar-fill bar-old" style="width:100%"></div></div>
+                    <div class="bar-track"><div class="bar-fill bar-new" style="width:31%"></div></div>
+                  </div>
+                </div>
+              </div>
+              <p class="bench-foot">Zero-Recomposition GPU 오프셋 + 256-LUT 물리 커브 + 자체 LruCache 사진 디코더로 120Hz에서도 프레임 드롭 없이 부드럽습니다.</p>
+            </section>
+
+            <!-- Feature Live Tiles -->
             <div class="tile-grid">
               <article class="metro-tile feature-tile wide accent-tile">
+                <div class="tile-badge">NEW v1.5</div>
                 <div class="tile-watermark">3D</div>
-                <h3>WP8 공식 물리 애니메이션</h3>
-                <p>손가락 터치 좌표에 따라 기울어지는 3D 방향성 틸트, 턴스타일과 깃털 순차 전환, 무한 순환 링 피벗과 Fly-out/Fly-in 모션을 정통 규격 그대로 구현했습니다.</p>
+                <h3>연락처 사진 연동 &amp; 3D 플립 라이브 타일</h3>
+                <p>저장된 연락처 사진을 WP8 People Hub 스타일의 0dp 정사각형 타일로 표시합니다. 단축번호 라이브 타일은 앞면 풀블리드 연락처 사진과 뒷면 최근 통화 요약이 3D로 부드럽게 뒤집힙니다.</p>
+              </article>
+
+              <article class="metro-tile feature-tile">
+                <div class="tile-badge">NEW v1.5</div>
+                <div class="tile-watermark">↑</div>
+                <h3>위로 밀어서 받기 &amp; 빠른 문자 답장</h3>
+                <p>주머니 오터치를 막아주는 WP8.1 오리지널 위로 밀기 수신 제스처와 "회의 중입니다", "운전 중이라 곧 연락드리겠습니다" 등 거절과 동시에 문자 답장 기능을 지원합니다.</p>
+              </article>
+
+              <article class="metro-tile feature-tile">
+                <div class="tile-badge">NEW v1.5</div>
+                <div class="tile-watermark">Ø</div>
+                <h3>OS 시스템 스팸 차단 &amp; 통화 편의</h3>
+                <p>안드로이드 OS BlockedNumberContract 연동 원터치 스팸 차단·관리, 상대방 수신/종료 시 짧은 진동, DTMF 소리·진동 개별 설정, 최근 통화 연속 묶기와 복사·삭제를 제공합니다.</p>
+              </article>
+
+              <article class="metro-tile feature-tile">
+                <div class="tile-watermark">2P</div>
+                <h3>갤럭시 폴드 · 와이드 폴더블 2단 분할</h3>
+                <p>폴더블 내부 화면(4:3 와이드 · 1:1 일반 · 가로 모드)을 펼치면 좌측 키패드와 우측 피벗(최근 통화/연락처/단축번호)이 2단으로 쾌적하게 나뉩니다.</p>
               </article>
 
               <article class="metro-tile feature-tile">
                 <div class="tile-watermark">T9</div>
-                <h3>한글 초성 및 영문 T9 검색</h3>
-                <p>키패드에서 157을 입력하면 김민수(ㄱㅁㅅ)를 즉시 찾습니다. 실제 DTMF 다이얼 톤과 한국 전화번호 자동 포매팅을 지원합니다.</p>
-              </article>
-
-              <article class="metro-tile feature-tile">
-                <div class="tile-watermark">ㄱ</div>
-                <h3>초성 점프 리스트</h3>
-                <p>연락처 그룹 헤더 사각 타일을 누르면 Windows Phone People 스타일의 전체 화면 초성, 알파벳 점프 그리드가 3D 캐스케이드로 열립니다.</p>
-              </article>
-
-              <article class="metro-tile feature-tile">
-                <div class="tile-watermark">1</div>
-                <h3>3D 플립 단축번호 타일</h3>
-                <p>1번 와이드 타일과 2~7번 미디엄 타일이 주기적으로 3D 뒤집기되며 최근 통화 상태와 부재중 횟수를 뒷면에 보여줍니다.</p>
-              </article>
-
-              <article class="metro-tile feature-tile">
-                <div class="tile-watermark">20</div>
-                <h3>공식 20종 액센트와 다크, 라이트</h3>
-                <p>코발트, 시안, 에메랄드, 마젠타, 크림슨 등 Windows Phone 8 공식 20가지 강조색과 다크, 라이트 모드를 즉시 전환할 수 있습니다.</p>
+                <h3>한글 초성 T9 &amp; 20종 공식 액센트</h3>
+                <p>키패드에서 157을 누르면 김민수(ㄱㅁㅅ)를 0.03ms 만에 검색하며, 코발트·에메랄드·시안·마젠타 등 WP8 공식 20색 액센트와 다크/라이트 모드를 즉시 전환합니다.</p>
               </article>
 
               <article class="metro-tile feature-tile wide">
-                <div class="tile-watermark">0B</div>
-                <h3>실제 기본 전화 앱 연동과 초경량 1.14MB</h3>
-                <p>Android Telecom InCallService 정식 지원, 통화 중 근접 센서 화면 끄기, 상태바 통화 알림, 커스텀 직각 아이콘을 단 1.14MB에 담았습니다.</p>
+                <div class="tile-watermark">↻</div>
+                <h3>인앱 원터치 자동 업데이트 &amp; 초경량 APK</h3>
+                <p>하단 메뉴의 '앱 업데이트 확인' 버튼 하나로 GitHub 최신 릴리즈를 자동 확인·다운로드·설치할 수 있습니다. 외부 라이브러리 없이 순수 Android/Compose로 구현해 약 1.16MB 초경량을 유지합니다.</p>
               </article>
             </div>
           </div>
@@ -180,7 +300,7 @@
               <div class="step-card">
                 <div class="step-num">01</div>
                 <h3>APK 다운로드</h3>
-                <p>아래 버튼이나 소개 탭에서 <strong>MetroDialer APK (1.14MB)</strong> 파일을 기기에 저장합니다.</p>
+                <p>아래 버튼이나 소개 탭에서 최신 <strong>MetroDialer APK</strong> 파일을 기기에 저장합니다.</p>
               </div>
               <div class="step-card">
                 <div class="step-num">02</div>
@@ -190,19 +310,32 @@
               <div class="step-card">
                 <div class="step-num">03</div>
                 <h3>기본 전화 앱 설정</h3>
-                <p>앱 실행 후 하단 오른쪽 <strong>•••</strong> 메뉴에서 <strong>기본 전화 앱 설정</strong>을 선택하면 통화 중 화면까지 메트로 UI로 동작합니다.</p>
+                <p>하단 <strong>기본 전화 앱 설정</strong> 배너나 <strong>•••</strong> 메뉴에서 기본 전화로 지정하면 자체 통화 화면과 OS 스팸 차단까지 완벽 동작합니다.</p>
               </div>
             </div>
 
             <div class="trust-box">
               <div class="trust-accent-bar"></div>
               <div class="trust-content">
-                <h3>인터넷 권한이 없는 안전한 오프라인 앱</h3>
+                <h3>100% 무료 · 광고 없음 · 투명한 오픈소스</h3>
                 <p>
-                  매니페스트에 <code>android.permission.INTERNET</code> 권한을 선언하지 않았습니다.
-                  연락처와 통화 기록이 외부 서버로 전송될 수 있는 통로 자체가 없으며 광고나 추적 SDK도 전혀 포함되어 있지 않습니다.
+                  네트워크는 사용자가 직접 <strong>앱 업데이트 확인</strong>을 눌렀을 때 공식 GitHub Releases에서 최신 버전을 확인·다운로드하는 용도로만 사용됩니다.
+                  연락처, 통화 기록, 차단 목록은 오직 기기 내부에서만 처리되며 외부 서버 전송·광고·추적 SDK가 전혀 없습니다.
                 </p>
               </div>
+            </div>
+
+            <div class="changelog-box">
+              <div class="changelog-head">
+                <strong id="changelogVer">v1.5.0 주요 업데이트</strong>
+                <span id="changelogDate">2026-12-07</span>
+              </div>
+              <ul class="changelog-list">
+                <li>연락처 실제 사진 0dp 타일 표시 &amp; 단축번호 3D 사진 플립 라이브 타일</li>
+                <li>WP8.1 오리지널 위로 밀어서 수신 받기 &amp; 거절 시 빠른 문자 답장 프리셋</li>
+                <li>안드로이드 OS 시스템 번호 차단(BlockedNumberContract) 목록 관리 및 원터치 차단</li>
+                <li>통화 연결/종료 진동, DTMF 소리·진동 설정, 최근 통화 연속 묶기·복사·개별 삭제</li>
+              </ul>
             </div>
 
             <div class="install-cta-bar">
@@ -212,12 +345,12 @@
                 </svg>
                 <span class="btn-download-text">
                   <span class="btn-main">APK 다운로드</span>
-                  <span class="btn-sub" id="downloadSubInstall">v1.0.0 (1.14 MB)</span>
+                  <span class="btn-sub" id="downloadSubInstall">v1.5.0 (1.16 MB)</span>
                 </span>
               </a>
 
               <a id="githubLink" class="metro-tile btn-outline" href="#" target="_blank" rel="noopener">
-                GitHub 저장소
+                GitHub 저장소 (소스코드)
               </a>
             </div>
           </div>
@@ -246,16 +379,16 @@
             <span class="appbar-label">화면</span>
           </button>
 
-          <button type="button" class="appbar-btn" data-goto-pane="3" aria-label="설치">
+          <button type="button" class="appbar-btn" data-goto-pane="2" aria-label="기능">
             <span class="appbar-circle">
-              <svg viewBox="0 0 24 24"><path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M4.5 19h15" stroke="currentColor" stroke-width="2" fill="none"/></svg>
+              <svg viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8" fill="currentColor"/><rect x="13" y="3" width="8" height="8" fill="currentColor"/><rect x="3" y="13" width="8" height="8" fill="currentColor"/><rect x="13" y="13" width="8" height="8" stroke="currentColor" stroke-width="2" fill="none"/></svg>
             </span>
-            <span class="appbar-label">설치</span>
+            <span class="appbar-label">기능</span>
           </button>
 
           <a id="appbarDownloadBtn" class="appbar-btn" href="#" download aria-label="다운로드">
             <span class="appbar-circle">
-              <svg viewBox="0 0 24 24"><path d="M4 12.5L9.5 18L20 7" stroke="currentColor" stroke-width="2.2" fill="none"/></svg>
+              <svg viewBox="0 0 24 24"><path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M4.5 19h15" stroke="currentColor" stroke-width="2" fill="none"/></svg>
             </span>
             <span class="appbar-label">받기</span>
           </a>
@@ -267,7 +400,7 @@
       </div>
 
       <div class="appbar-menu" id="appbarMenu">
-        <a id="menuDownloadLink" class="appbar-menu-item" href="#" download>apk 다운로드</a>
+        <a id="menuDownloadLink" class="appbar-menu-item" href="#" download>최신 apk 다운로드</a>
         <button type="button" class="appbar-menu-item" id="menuThemeToggle">배경 모드 전환</button>
         <a id="menuGithubLink" class="appbar-menu-item" href="#" target="_blank" rel="noopener">github 저장소</a>
         <a id="menuReleasesLink" class="appbar-menu-item" href="#" target="_blank" rel="noopener">전체 릴리즈 목록</a>

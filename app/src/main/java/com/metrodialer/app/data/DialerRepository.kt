@@ -23,6 +23,11 @@ data class CallLogsLoadResult(
     val permissionGranted: Boolean
 )
 
+data class ContactProfileMatch(
+    val displayName: String?,
+    val photoUri: String?
+)
+
 class DialerRepository(private val context: Context) {
 
     private val prefs = context.getSharedPreferences("metro_dialer_prefs", Context.MODE_PRIVATE)
@@ -37,6 +42,24 @@ class DialerRepository(private val context: Context) {
 
     fun saveThemeMode(mode: MetroThemeMode) {
         prefs.edit().putString(KEY_THEME_MODE, mode.name).apply()
+    }
+
+    fun loadSettings(): DialerSettings = DialerSettings(
+        dtmfSoundEnabled = prefs.getBoolean(KEY_DTMF_SOUND, true),
+        hapticEnabled = prefs.getBoolean(KEY_HAPTIC, true),
+        vibrateOnConnect = prefs.getBoolean(KEY_VIBRATE_ON_CONNECT, true),
+        swipeUpToAnswer = prefs.getBoolean(KEY_SWIPE_UP_TO_ANSWER, true),
+        groupConsecutiveLogs = prefs.getBoolean(KEY_GROUP_CALL_LOGS, true)
+    )
+
+    fun saveSettings(settings: DialerSettings) {
+        prefs.edit()
+            .putBoolean(KEY_DTMF_SOUND, settings.dtmfSoundEnabled)
+            .putBoolean(KEY_HAPTIC, settings.hapticEnabled)
+            .putBoolean(KEY_VIBRATE_ON_CONNECT, settings.vibrateOnConnect)
+            .putBoolean(KEY_SWIPE_UP_TO_ANSWER, settings.swipeUpToAnswer)
+            .putBoolean(KEY_GROUP_CALL_LOGS, settings.groupConsecutiveLogs)
+            .apply()
     }
 
     fun getSpeedDialContactId(slot: Int): String? =
@@ -60,6 +83,10 @@ class DialerRepository(private val context: Context) {
         ContextCompat.checkSelfPermission(context, Manifest.permission.READ_CALL_LOG) ==
             PackageManager.PERMISSION_GRANTED
 
+    fun hasWriteCallLogPermission(): Boolean =
+        ContextCompat.checkSelfPermission(context, Manifest.permission.WRITE_CALL_LOG) ==
+            PackageManager.PERMISSION_GRANTED
+
     suspend fun loadContacts(): ContactsLoadResult = withContext(Dispatchers.IO) {
         if (!hasContactsPermission()) {
             return@withContext ContactsLoadResult(emptyList(), permissionGranted = false)
@@ -74,7 +101,8 @@ class DialerRepository(private val context: Context) {
                 ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME_PRIMARY,
                 ContactsContract.CommonDataKinds.Phone.NUMBER,
                 ContactsContract.CommonDataKinds.Phone.TYPE,
-                ContactsContract.CommonDataKinds.Phone.STARRED
+                ContactsContract.CommonDataKinds.Phone.STARRED,
+                ContactsContract.CommonDataKinds.Phone.PHOTO_THUMBNAIL_URI
             )
             context.contentResolver.query(
                 ContactsContract.CommonDataKinds.Phone.CONTENT_URI,
@@ -88,6 +116,7 @@ class DialerRepository(private val context: Context) {
                 val numIdx = cursor.getColumnIndex(ContactsContract.CommonDataKinds.Phone.NUMBER)
                 val typeIdx = cursor.getColumnIndex(ContactsContract.CommonDataKinds.Phone.TYPE)
                 val starIdx = cursor.getColumnIndex(ContactsContract.CommonDataKinds.Phone.STARRED)
+                val photoIdx = cursor.getColumnIndex(ContactsContract.CommonDataKinds.Phone.PHOTO_THUMBNAIL_URI)
 
                 while (cursor.moveToNext()) {
                     val id = cursor.getString(idIdx) ?: continue
@@ -108,6 +137,7 @@ class DialerRepository(private val context: Context) {
                         else -> "휴대전화"
                     }
                     val starred = starIdx >= 0 && cursor.getInt(starIdx) == 1
+                    val photoUri = if (photoIdx >= 0) cursor.getString(photoIdx)?.takeIf { it.isNotBlank() } else null
 
                     list.add(
                         ContactItem(
@@ -116,7 +146,8 @@ class DialerRepository(private val context: Context) {
                             phoneNumber = PhoneFormatUtil.formatKoreanPhoneNumber(rawNumber),
                             normalizedNumber = normalized,
                             label = label,
-                            isFavorite = starred
+                            isFavorite = starred,
+                            photoUri = photoUri
                         )
                     )
                 }
@@ -132,12 +163,12 @@ class DialerRepository(private val context: Context) {
         ContactsLoadResult(sorted, permissionGranted = true)
     }
 
-    suspend fun loadCallLogs(): CallLogsLoadResult = withContext(Dispatchers.IO) {
+    suspend fun loadCallLogs(groupConsecutive: Boolean = true): CallLogsLoadResult = withContext(Dispatchers.IO) {
         if (!hasCallLogPermission()) {
             return@withContext CallLogsLoadResult(emptyList(), permissionGranted = false)
         }
 
-        val list = mutableListOf<CallLogItem>()
+        val rawList = mutableListOf<CallLogItem>()
         try {
             val projection = arrayOf(
                 CallLog.Calls._ID,
@@ -162,7 +193,7 @@ class DialerRepository(private val context: Context) {
                 val durIdx = cursor.getColumnIndex(CallLog.Calls.DURATION)
 
                 var count = 0
-                while (cursor.moveToNext() && count < 200) {
+                while (cursor.moveToNext() && count < 250) {
                     val id = cursor.getString(idIdx) ?: continue
                     val name = cursor.getString(nameIdx)?.takeIf { it.isNotBlank() }
                     val number = cursor.getString(numIdx).orEmpty()
@@ -177,14 +208,16 @@ class DialerRepository(private val context: Context) {
                     val date = cursor.getLong(dateIdx)
                     val duration = cursor.getLong(durIdx)
 
-                    list.add(
+                    rawList.add(
                         CallLogItem(
                             id = id,
                             name = name,
                             phoneNumber = PhoneFormatUtil.formatKoreanPhoneNumber(number),
                             type = type,
                             timestampMillis = date,
-                            durationSeconds = duration
+                            durationSeconds = duration,
+                            count = 1,
+                            logIds = listOf(id)
                         )
                     )
                     count++
@@ -194,13 +227,29 @@ class DialerRepository(private val context: Context) {
             return@withContext CallLogsLoadResult(emptyList(), permissionGranted = true)
         }
 
-        CallLogsLoadResult(list, permissionGranted = true)
+        val finalList = if (groupConsecutive) groupConsecutiveCallLogs(rawList) else rawList
+        CallLogsLoadResult(finalList, permissionGranted = true)
     }
 
-    fun lookupContactNameSync(phoneNumber: String): String? {
-        if (!hasContactsPermission()) return null
+    suspend fun deleteCallLogEntries(logIds: List<String>): Boolean = withContext(Dispatchers.IO) {
+        if (!hasWriteCallLogPermission() || logIds.isEmpty()) return@withContext false
+        try {
+            val placeholders = logIds.joinToString(",") { "?" }
+            val deleted = context.contentResolver.delete(
+                CallLog.Calls.CONTENT_URI,
+                "${CallLog.Calls._ID} IN ($placeholders)",
+                logIds.toTypedArray()
+            )
+            deleted > 0
+        } catch (_: Throwable) {
+            false
+        }
+    }
+
+    fun lookupContactProfileSync(phoneNumber: String): ContactProfileMatch {
+        if (!hasContactsPermission()) return ContactProfileMatch(null, null)
         val target = PhoneFormatUtil.digitsOnly(phoneNumber)
-        if (target.isEmpty()) return null
+        if (target.isEmpty()) return ContactProfileMatch(null, null)
         return try {
             val uri = android.net.Uri.withAppendedPath(
                 ContactsContract.PhoneLookup.CONTENT_FILTER_URI,
@@ -208,30 +257,81 @@ class DialerRepository(private val context: Context) {
             )
             context.contentResolver.query(
                 uri,
-                arrayOf(ContactsContract.PhoneLookup.DISPLAY_NAME),
+                arrayOf(
+                    ContactsContract.PhoneLookup.DISPLAY_NAME,
+                    ContactsContract.PhoneLookup.PHOTO_THUMBNAIL_URI
+                ),
                 null,
                 null,
                 null
             )?.use { cursor ->
-                if (cursor.moveToFirst()) cursor.getString(0)?.takeIf { it.isNotBlank() } else null
-            }
+                if (cursor.moveToFirst()) {
+                    val name = cursor.getString(0)?.takeIf { it.isNotBlank() }
+                    val photo = cursor.getString(1)?.takeIf { it.isNotBlank() }
+                    ContactProfileMatch(name, photo)
+                } else {
+                    ContactProfileMatch(null, null)
+                }
+            } ?: ContactProfileMatch(null, null)
         } catch (_: Throwable) {
-            null
+            ContactProfileMatch(null, null)
         }
     }
 
-    fun lookupContactName(phoneNumber: String, contacts: List<ContactItem>): String? {
-        val target = PhoneFormatUtil.digitsOnly(phoneNumber)
-        if (target.isEmpty()) return null
-        return contacts.firstOrNull {
-            it.normalizedNumber == target ||
-                (target.length >= 8 && it.normalizedNumber.endsWith(target.takeLast(8)))
-        }?.name
-    }
+    fun lookupContactNameSync(phoneNumber: String): String? =
+        lookupContactProfileSync(phoneNumber).displayName
 
     companion object {
         private const val KEY_ACCENT = "metro_accent"
         private const val KEY_THEME_MODE = "metro_theme_mode"
         private const val KEY_SPEED_DIAL_PREFIX = "speed_dial_slot_"
+        private const val KEY_DTMF_SOUND = "pref_dtmf_sound"
+        private const val KEY_HAPTIC = "pref_haptic"
+        private const val KEY_VIBRATE_ON_CONNECT = "pref_vibrate_on_connect"
+        private const val KEY_SWIPE_UP_TO_ANSWER = "pref_swipe_up_to_answer"
+        private const val KEY_GROUP_CALL_LOGS = "pref_group_call_logs"
+
+        /**
+         * Merges consecutive call log entries sharing the same normalized number and call type
+         * (e.g. 3 consecutive missed calls from 김민수 -> "김민수 (3)").
+         */
+        fun groupConsecutiveCallLogs(logs: List<CallLogItem>): List<CallLogItem> {
+            if (logs.size <= 1) return logs
+            val out = ArrayList<CallLogItem>(logs.size)
+            var i = 0
+            while (i < logs.size) {
+                val head = logs[i]
+                val headDigits = PhoneFormatUtil.digitsOnly(head.phoneNumber)
+                var mergedCount = head.count
+                val mergedIds = ArrayList<String>(head.logIds)
+                var name = head.name
+                var j = i + 1
+                while (j < logs.size) {
+                    val next = logs[j]
+                    val nextDigits = PhoneFormatUtil.digitsOnly(next.phoneNumber)
+                    if (next.type == head.type && nextDigits == headDigits) {
+                        mergedCount += next.count
+                        mergedIds.addAll(next.logIds)
+                        if (name == null && next.name != null) name = next.name
+                        j++
+                    } else {
+                        break
+                    }
+                }
+                if (mergedCount == head.count && mergedIds.size == head.logIds.size && name == head.name) {
+                    out.add(head)
+                } else {
+                    out.add(
+                        head.copy(
+                            name = name,
+                            count = mergedCount,
+                            logIds = mergedIds
+                        )
+                    )
+                }
+                i = j
+            }
+            return out
+        }
     }
 }

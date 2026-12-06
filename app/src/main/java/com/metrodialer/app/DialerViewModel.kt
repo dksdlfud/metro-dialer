@@ -4,12 +4,15 @@ import android.app.Application
 import androidx.compose.runtime.Immutable
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.metrodialer.app.data.BlockedNumberItem
 import com.metrodialer.app.data.CallLogItem
 import com.metrodialer.app.data.ContactItem
 import com.metrodialer.app.data.DialerRepository
+import com.metrodialer.app.data.DialerSettings
 import com.metrodialer.app.data.SpeedDialSlot
 import com.metrodialer.app.data.T9MatchResult
 import com.metrodialer.app.engine.MetroContactIndex
+import com.metrodialer.app.telecom.BlockNumberManager
 import com.metrodialer.app.ui.theme.MetroAccent
 import com.metrodialer.app.ui.theme.MetroThemeMode
 import com.metrodialer.app.util.PhoneFormatUtil
@@ -26,6 +29,7 @@ import kotlinx.coroutines.withContext
 data class DialerUiState(
     val accent: MetroAccent = MetroAccent.COBALT,
     val themeMode: MetroThemeMode = MetroThemeMode.DARK,
+    val settings: DialerSettings = DialerSettings(),
     val dialedNumber: String = "",
     val contacts: List<ContactItem> = emptyList(),
     val contactsPermissionGranted: Boolean = false,
@@ -33,12 +37,15 @@ data class DialerUiState(
     val callLogsPermissionGranted: Boolean = false,
     val t9Matches: List<T9MatchResult> = emptyList(),
     val speedDialSlots: List<SpeedDialSlot> = emptyList(),
-    val lastDialedNumber: String? = null
+    val lastDialedNumber: String? = null,
+    val blockedNumbers: List<BlockedNumberItem> = emptyList(),
+    val blockingSupported: Boolean = false
 )
 
 class DialerViewModel(application: Application) : AndroidViewModel(application) {
 
-    private val repository = DialerRepository(application.applicationContext)
+    private val appContext = application.applicationContext
+    private val repository = DialerRepository(appContext)
     @Volatile
     private var contactIndex: MetroContactIndex? = null
 
@@ -46,8 +53,10 @@ class DialerViewModel(application: Application) : AndroidViewModel(application) 
         DialerUiState(
             accent = repository.loadAccent(),
             themeMode = repository.loadThemeMode(),
+            settings = repository.loadSettings(),
             contactsPermissionGranted = repository.hasContactsPermission(),
-            callLogsPermissionGranted = repository.hasCallLogPermission()
+            callLogsPermissionGranted = repository.hasCallLogPermission(),
+            blockingSupported = BlockNumberManager.isSupported(appContext)
         )
     )
     val uiState: StateFlow<DialerUiState> = _uiState.asStateFlow()
@@ -58,15 +67,17 @@ class DialerViewModel(application: Application) : AndroidViewModel(application) 
 
     fun refreshAll() {
         viewModelScope.launch {
+            val currentSettings = _uiState.value.settings
             val contactsRes = repository.loadContacts()
-            val logsRes = repository.loadCallLogs()
-            // Build MetroCore Radix-10 T9 index off the main thread
+            val logsRes = repository.loadCallLogs(groupConsecutive = currentSettings.groupConsecutiveLogs)
             val builtIndex = withContext(Dispatchers.Default) {
                 T9SearchEngine.getOrBuildIndex(contactsRes.contacts)
             }
             contactIndex = builtIndex
             val slots = buildSpeedDialSlots(contactsRes.contacts)
             val lastNum = logsRes.callLogs.firstOrNull()?.phoneNumber
+            val blockSupported = BlockNumberManager.isSupported(appContext)
+            val blocked = if (blockSupported) BlockNumberManager.loadBlockedNumbers(appContext) else emptyList()
 
             _uiState.update { state ->
                 state.copy(
@@ -76,9 +87,21 @@ class DialerViewModel(application: Application) : AndroidViewModel(application) 
                     callLogsPermissionGranted = logsRes.permissionGranted,
                     speedDialSlots = slots,
                     lastDialedNumber = state.lastDialedNumber ?: lastNum,
-                    t9Matches = builtIndex.searchByT9(state.dialedNumber, limit = 6)
+                    t9Matches = builtIndex.searchByT9(state.dialedNumber, limit = 6),
+                    blockedNumbers = blocked,
+                    blockingSupported = blockSupported
                 )
             }
+        }
+    }
+
+    fun updateSettings(transform: (DialerSettings) -> DialerSettings) {
+        val prev = _uiState.value.settings
+        val next = transform(prev)
+        repository.saveSettings(next)
+        _uiState.update { it.copy(settings = next) }
+        if (prev.groupConsecutiveLogs != next.groupConsecutiveLogs) {
+            refreshAll()
         }
     }
 
@@ -164,6 +187,36 @@ class DialerViewModel(application: Application) : AndroidViewModel(application) 
         val targetSlot = slots.firstOrNull { it.contact == null }?.slotNumber ?: 7
         assignSpeedDial(targetSlot, contact)
         return targetSlot
+    }
+
+    fun deleteCallLog(item: CallLogItem, onResult: (Boolean) -> Unit) {
+        viewModelScope.launch {
+            val ok = repository.deleteCallLogEntries(item.logIds)
+            if (ok) {
+                refreshAll()
+            }
+            onResult(ok)
+        }
+    }
+
+    fun blockNumber(rawNumber: String, onResult: (Boolean) -> Unit) {
+        viewModelScope.launch {
+            val ok = BlockNumberManager.blockNumber(appContext, rawNumber)
+            if (ok) {
+                refreshAll()
+            }
+            onResult(ok)
+        }
+    }
+
+    fun unblockNumber(number: String, onResult: (Boolean) -> Unit) {
+        viewModelScope.launch {
+            val ok = BlockNumberManager.unblockNumber(appContext, number)
+            if (ok) {
+                refreshAll()
+            }
+            onResult(ok)
+        }
     }
 
     private fun buildSpeedDialSlots(contacts: List<ContactItem>): List<SpeedDialSlot> {

@@ -368,7 +368,8 @@ private fun ContactMetroRow(
                         label = contact.name,
                         backgroundColor = colors.surfaceElevated,
                         textColor = colors.textPrimary,
-                        sizeDp = 46
+                        sizeDp = 46,
+                        photoUri = contact.photoUri
                     )
                     Spacer(modifier = Modifier.width(14.dp))
                     Column(modifier = Modifier.weight(1f)) {

@@ -87,6 +87,7 @@ fun KeypadScreen(
     onSelectMatch: (ContactItem) -> Unit,
     onAddContact: (String) -> Unit,
     onSpeedDialOneLongPress: () -> Unit,
+    hapticEnabled: Boolean = true,
     modifier: Modifier = Modifier
 ) {
     val colors = LocalMetroColors.current
@@ -208,11 +209,11 @@ fun KeypadScreen(
                         .size(52.dp)
                         .combinedClickable(
                             onClick = {
-                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                if (hapticEnabled) haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                 onBackspace()
                             },
                             onLongClick = {
-                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                if (hapticEnabled) haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                                 onClearAll()
                             }
                         ),
@@ -250,19 +251,19 @@ fun KeypadScreen(
                             backgroundColor = colors.surface,
                             pressedColor = colors.accent,
                             onClick = {
-                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                if (hapticEnabled) haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                 onDigitPressed(key.digit)
                             },
                             onLongClick = when {
                                 key.longPressValue != null -> {
                                     {
-                                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                        if (hapticEnabled) haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                                         onDigitPressed(key.longPressValue)
                                     }
                                 }
                                 key.digit == "1" -> {
                                     {
-                                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                        if (hapticEnabled) haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                                         onSpeedDialOneLongPress()
                                     }
                                 }
@@ -336,7 +337,7 @@ fun KeypadScreen(
                 backgroundColor = colors.accent,
                 pressedColor = colors.accentDark,
                 onClick = {
-                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    if (hapticEnabled) haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                     onCallClick()
                 }
             ) {
@@ -417,7 +418,8 @@ private fun T9MatchRow(
             label = match.contact.name,
             backgroundColor = colors.accent,
             textColor = colors.onAccent,
-            sizeDp = 38
+            sizeDp = 38,
+            photoUri = match.contact.photoUri
         )
         Spacer(modifier = Modifier.width(12.dp))
         Column(modifier = Modifier.weight(1f)) {

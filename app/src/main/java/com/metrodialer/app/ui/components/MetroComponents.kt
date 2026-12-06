@@ -8,6 +8,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -47,12 +48,14 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.metrodialer.app.engine.rememberContactPhoto
 import com.metrodialer.app.ui.icons.MetroIcon
 import com.metrodialer.app.ui.icons.MetroIconType
 import com.metrodialer.app.ui.motion.Metro3DTiltBox
@@ -641,6 +644,8 @@ fun MetroInfoBanner(
 
 /**
  * Classic Windows Phone square contact tile avatar.
+ * Renders the real contact profile photo edge-to-edge (0dp square) when available,
+ * falling back to the iconic WP8 single-letter accent tile.
  */
 @Composable
 fun MetroAvatarTile(
@@ -648,19 +653,30 @@ fun MetroAvatarTile(
     backgroundColor: Color = LocalMetroColors.current.accent,
     textColor: Color = Color.White,
     sizeDp: Int = 46,
+    photoUri: String? = null,
     modifier: Modifier = Modifier
 ) {
+    val photoBitmap = rememberContactPhoto(photoUri)
     Box(
         modifier = modifier
             .size(sizeDp.dp)
             .background(backgroundColor, RectangleShape),
         contentAlignment = Alignment.Center
     ) {
-        Text(
-            text = label.take(1).uppercase(),
-            color = textColor,
-            fontSize = (sizeDp * 0.44f).sp,
-            fontWeight = FontWeight.Light
-        )
+        if (photoBitmap != null) {
+            Image(
+                bitmap = photoBitmap,
+                contentDescription = label,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize()
+            )
+        } else {
+            Text(
+                text = label.take(1).uppercase(),
+                color = textColor,
+                fontSize = (sizeDp * 0.44f).sp,
+                fontWeight = FontWeight.Light
+            )
+        }
     }
 }

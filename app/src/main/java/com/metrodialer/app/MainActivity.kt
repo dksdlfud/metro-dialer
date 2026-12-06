@@ -1,6 +1,9 @@
 package com.metrodialer.app
 
 import android.Manifest
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
@@ -59,6 +62,7 @@ import com.metrodialer.app.ui.components.MetroAppBarMenuItem
 import com.metrodialer.app.ui.components.MetroApplicationBar
 import com.metrodialer.app.ui.components.MetroInfoBanner
 import com.metrodialer.app.ui.components.MetroRingPivot
+import com.metrodialer.app.ui.components.MetroSettingsOverlay
 import com.metrodialer.app.ui.components.MetroUpdateOverlay
 import com.metrodialer.app.ui.components.rememberMetroPivotState
 import com.metrodialer.app.ui.icons.MetroIcon
@@ -177,9 +181,10 @@ private val SPLIT_TABS = listOf("최근 통화", "연락처", "단축번호")
 
 private class DialerActions(
     val requestPermissions: () -> Unit,
-    val startCall: (number: String, knownName: String?) -> Unit,
+    val startCall: (number: String, knownName: String?, knownPhotoUri: String?) -> Unit,
     val openSms: (String) -> Unit,
-    val openAddContact: (String) -> Unit
+    val openAddContact: (String) -> Unit,
+    val copyNumber: (String) -> Unit
 )
 
 @Composable
@@ -206,9 +211,10 @@ private fun MetroDialerRoot(
 
     var appBarExpanded by remember { mutableStateOf(false) }
     var showAccentPicker by remember { mutableStateOf(false) }
+    var showSettingsOverlay by remember { mutableStateOf(false) }
     var showUpdateOverlay by remember { mutableStateOf(false) }
     var contactsSearchVisible by remember { mutableStateOf(false) }
-    var pendingCallAfterPerm by remember { mutableStateOf<Pair<String, String?>?>(null) }
+    var pendingCallAfterPerm by remember { mutableStateOf<Triple<String, String?, String?>?>(null) }
     val appVersion = remember { AppUpdater.getCurrentVersionName(context) }
 
     // Keep the user on the same list page while the device is folded / unfolded.
@@ -233,7 +239,7 @@ private fun MetroDialerRoot(
         pendingCallAfterPerm = null
         if (pending != null && result[Manifest.permission.CALL_PHONE] == true) {
             viewModel.recordLastDialed(pending.first)
-            CallManager.placeRealCall(context, pending.first, pending.second)
+            CallManager.placeRealCall(context, pending.first, pending.second, pending.third)
         }
     }
 
@@ -241,6 +247,7 @@ private fun MetroDialerRoot(
         contract = ActivityResultContracts.StartActivityForResult()
     ) {
         onRefreshDialerStatus()
+        viewModel.refreshAll()
         val nowDefault = CallManager.isDefaultDialer(context)
         val msg = if (nowDefault) {
             "메트로 전화가 기본 전화 앱으로 설정되었습니다."
@@ -254,6 +261,7 @@ private fun MetroDialerRoot(
         val perms = buildList {
             add(Manifest.permission.READ_CONTACTS)
             add(Manifest.permission.READ_CALL_LOG)
+            add(Manifest.permission.WRITE_CALL_LOG)
             add(Manifest.permission.CALL_PHONE)
             add(Manifest.permission.READ_PHONE_STATE)
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -290,16 +298,16 @@ private fun MetroDialerRoot(
         }
     }
 
-    val startCall: (String, String?) -> Unit = { number, knownName ->
+    val startCall: (String, String?, String?) -> Unit = { number, knownName, knownPhotoUri ->
         val clean = number.trim()
         if (clean.isNotEmpty()) {
-            when (CallManager.placeRealCall(context, clean, knownName)) {
+            when (CallManager.placeRealCall(context, clean, knownName, knownPhotoUri)) {
                 CallPlacementResult.PLACED_AS_DEFAULT_DIALER,
                 CallPlacementResult.PLACED_VIA_SYSTEM -> {
                     viewModel.recordLastDialed(clean)
                 }
                 CallPlacementResult.NEED_CALL_PERMISSION -> {
-                    pendingCallAfterPerm = clean to knownName
+                    pendingCallAfterPerm = Triple(clean, knownName, knownPhotoUri)
                     Toast.makeText(context, "전화 걸기 권한을 허용해 주세요.", Toast.LENGTH_SHORT).show()
                     requestDialerPermissions()
                 }
@@ -333,11 +341,18 @@ private fun MetroDialerRoot(
         }
     }
 
+    val copyNumber: (String) -> Unit = { number ->
+        val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+        clipboard?.setPrimaryClip(ClipData.newPlainText("phone", number))
+        Toast.makeText(context, "번호를 복사했습니다: $number", Toast.LENGTH_SHORT).show()
+    }
+
     val actions = DialerActions(
         requestPermissions = requestDialerPermissions,
         startCall = startCall,
         openSms = openSms,
-        openAddContact = openAddContact
+        openAddContact = openAddContact,
+        copyNumber = copyNumber
     )
 
     LaunchedEffect(pivotState.currentPage, twoPane) {
@@ -428,6 +443,7 @@ private fun MetroDialerRoot(
                             0 -> RecentsPage(
                                 uiState = uiState,
                                 visitTrigger = splitState.pageVisitCounter,
+                                viewModel = viewModel,
                                 actions = actions,
                                 onEditInKeypad = { number -> viewModel.setDialedNumber(number) }
                             )
@@ -472,6 +488,7 @@ private fun MetroDialerRoot(
                         1 -> RecentsPage(
                             uiState = uiState,
                             visitTrigger = singleState.pageVisitCounter,
+                            viewModel = viewModel,
                             actions = actions,
                             onEditInKeypad = { number ->
                                 viewModel.setDialedNumber(number)
@@ -563,6 +580,11 @@ private fun MetroDialerRoot(
 
                 val barMenuItems = listOf(
                     MetroAppBarMenuItem(
+                        label = "통화 및 차단 설정",
+                        subtitle = "진동, 터치음, 위로 밀어 받기, 스팸 차단",
+                        onClick = { showSettingsOverlay = true }
+                    ),
+                    MetroAppBarMenuItem(
                         label = "앱 업데이트 확인 (v$appVersion)",
                         onClick = { showUpdateOverlay = true }
                     ),
@@ -619,6 +641,41 @@ private fun MetroDialerRoot(
                 onSelectThemeMode = { viewModel.setThemeMode(it) },
                 onOpenUpdateCheck = { showUpdateOverlay = true },
                 onDismiss = { showAccentPicker = false }
+            )
+        }
+
+        AnimatedVisibility(
+            visible = showSettingsOverlay,
+            enter = fadeIn(),
+            exit = fadeOut()
+        ) {
+            MetroSettingsOverlay(
+                settings = uiState.settings,
+                blockingSupported = uiState.blockingSupported,
+                blockedNumbers = uiState.blockedNumbers,
+                appVersion = appVersion,
+                onUpdateSettings = { transform -> viewModel.updateSettings(transform) },
+                onBlockNumber = { number ->
+                    viewModel.blockNumber(number) { ok ->
+                        Toast.makeText(
+                            context,
+                            if (ok) "차단 목록에 추가했습니다: $number" else "차단에 실패했습니다. 기본 전화 앱 권한을 확인하세요.",
+                            Toast.LENGTH_SHORT
+                        ).show()
+                    }
+                },
+                onUnblockNumber = { item ->
+                    viewModel.unblockNumber(item.number) { ok ->
+                        Toast.makeText(
+                            context,
+                            if (ok) "차단을 해제했습니다." else "차단 해제에 실패했습니다.",
+                            Toast.LENGTH_SHORT
+                        ).show()
+                    }
+                },
+                onRequestDefaultDialer = requestDefaultDialer,
+                onOpenUpdateCheck = { showUpdateOverlay = true },
+                onDismiss = { showSettingsOverlay = false }
             )
         }
 
@@ -686,26 +743,29 @@ private fun KeypadPage(
         dialedNumber = uiState.dialedNumber,
         t9Matches = uiState.t9Matches,
         lastDialedNumber = uiState.lastDialedNumber,
+        hapticEnabled = uiState.settings.hapticEnabled,
         onDigitPressed = { digit ->
-            digit.firstOrNull()?.let { dtmfTonePlayer.playDigit(it) }
+            if (uiState.settings.dtmfSoundEnabled) {
+                digit.firstOrNull()?.let { dtmfTonePlayer.playDigit(it) }
+            }
             viewModel.appendDigit(digit)
         },
         onBackspace = { viewModel.backspace() },
         onClearAll = { viewModel.clearDialedNumber() },
         onCallClick = {
             if (uiState.dialedNumber.isNotEmpty()) {
-                actions.startCall(uiState.dialedNumber, null)
+                actions.startCall(uiState.dialedNumber, null, null)
             } else if (!uiState.lastDialedNumber.isNullOrEmpty()) {
                 viewModel.setDialedNumber(uiState.lastDialedNumber)
             }
         },
-        onQuickCallContact = { contact -> actions.startCall(contact.phoneNumber, contact.name) },
+        onQuickCallContact = { contact -> actions.startCall(contact.phoneNumber, contact.name, contact.photoUri) },
         onSelectMatch = { contact -> viewModel.setDialedNumber(contact.phoneNumber) },
         onAddContact = { num -> actions.openAddContact(num) },
         onSpeedDialOneLongPress = {
             val slot1 = uiState.speedDialSlots.firstOrNull { it.slotNumber == 1 }?.contact
             if (slot1 != null) {
-                actions.startCall(slot1.phoneNumber, slot1.name)
+                actions.startCall(slot1.phoneNumber, slot1.name, slot1.photoUri)
             } else {
                 Toast.makeText(context, "단축번호 1번이 지정되어 있지 않습니다.", Toast.LENGTH_SHORT).show()
             }
@@ -717,18 +777,41 @@ private fun KeypadPage(
 private fun RecentsPage(
     uiState: DialerUiState,
     visitTrigger: Int,
+    viewModel: DialerViewModel,
     actions: DialerActions,
     onEditInKeypad: (String) -> Unit
 ) {
+    val context = LocalContext.current
     RecentsScreen(
         callLogs = uiState.callLogs,
         permissionGranted = uiState.callLogsPermissionGranted,
         visitTrigger = visitTrigger,
+        blockingSupported = uiState.blockingSupported,
         onRequestPermissions = actions.requestPermissions,
-        onCallNumber = { number, name -> actions.startCall(number, name) },
+        onCallNumber = { number, name -> actions.startCall(number, name, null) },
         onSendSms = actions.openSms,
         onEditInKeypad = onEditInKeypad,
-        onAddContact = actions.openAddContact
+        onAddContact = actions.openAddContact,
+        onCopyNumber = actions.copyNumber,
+        onDeleteLog = { item ->
+            viewModel.deleteCallLog(item) { ok ->
+                if (ok) {
+                    Toast.makeText(context, "통화 기록을 삭제했습니다.", Toast.LENGTH_SHORT).show()
+                } else {
+                    Toast.makeText(context, "통화 기록 삭제 권한이 필요합니다.", Toast.LENGTH_SHORT).show()
+                    actions.requestPermissions()
+                }
+            }
+        },
+        onBlockNumber = { number ->
+            viewModel.blockNumber(number) { ok ->
+                Toast.makeText(
+                    context,
+                    if (ok) "스팸 차단 목록에 추가했습니다: $number" else "차단에 실패했습니다. 기본 전화 앱 권한을 확인하세요.",
+                    Toast.LENGTH_SHORT
+                ).show()
+            }
+        }
     )
 }
 
@@ -748,7 +831,7 @@ private fun ContactsPage(
         searchVisible = searchVisible,
         visitTrigger = visitTrigger,
         onRequestPermissions = actions.requestPermissions,
-        onCallContact = { contact -> actions.startCall(contact.phoneNumber, contact.name) },
+        onCallContact = { contact -> actions.startCall(contact.phoneNumber, contact.name, contact.photoUri) },
         onSendSms = actions.openSms,
         onEditInKeypad = onEditInKeypad,
         onPinToSpeedDial = { contact ->
@@ -774,7 +857,7 @@ private fun SpeedDialPage(
         contacts = uiState.contacts,
         callLogs = uiState.callLogs,
         visitTrigger = visitTrigger,
-        onCallContact = { contact -> actions.startCall(contact.phoneNumber, contact.name) },
+        onCallContact = { contact -> actions.startCall(contact.phoneNumber, contact.name, contact.photoUri) },
         onAssignSlot = { slot, contact -> viewModel.assignSpeedDial(slot, contact) }
     )
 }

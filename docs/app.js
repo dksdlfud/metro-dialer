@@ -1,11 +1,11 @@
 (function () {
   const cfg = window.METRO_CONFIG || {};
 
-  // Official WP8 Accent Swatches
+  // Official WP8 Accent Swatches (Emerald Green Icon default + classic WP8 palette)
   const ACCENTS = [
+    { name: "에메랄드", color: "#109e3a", dark: "#0b7b2c" },
     { name: "코발트", color: "#0050ef", dark: "#0039ab" },
     { name: "시안", color: "#1ba1e2", dark: "#1273a3" },
-    { name: "에메랄드", color: "#008a00", dark: "#006100" },
     { name: "틸", color: "#00aba9", dark: "#007876" },
     { name: "마젠타", color: "#d80073", dark: "#9c0053" },
     { name: "크림슨", color: "#a20025", dark: "#72001a" },
@@ -23,10 +23,12 @@
     el.classList.remove("hidden");
   };
 
-  setText("metaVersion", "v" + (cfg.version || "1.0.0"));
-  setText("metaSize", cfg.apkSize || "1.14 MB");
+  setText("metaVersion", "v" + (cfg.version || "1.5.0"));
+  setText("metaSize", cfg.apkSize || "1.16 MB");
   setText("metaAndroid", cfg.minAndroid || "Android 6.0 이상");
-  const dlSub = `v${cfg.version || "1.0.0"} (${cfg.apkSize || "1.14 MB"})`;
+  setText("changelogVer", `v${cfg.version || "1.5.0"} 주요 업데이트`);
+  setText("changelogDate", cfg.releaseDate || "2026-12-07");
+  const dlSub = `v${cfg.version || "1.5.0"} (${cfg.apkSize || "1.16 MB"})`;
   setText("downloadSub", dlSub);
   setText("downloadSubInstall", dlSub);
 
@@ -417,27 +419,44 @@
   }, { passive: true });
 
   // =========================================================================
-  // Gallery Switcher
-  // =========================================================================
+  // Gallery Switcher (supports wide foldable frame expansion)
   const galleryImg = document.getElementById("galleryImg");
+  const galleryFrame = document.getElementById("galleryFrame");
   const galleryCaption = document.getElementById("galleryCaption");
   const shotGrid = document.getElementById("shotGrid");
+
+  function selectGalleryShot(btn) {
+    if (!btn || !shotGrid || !galleryImg) return;
+    shotGrid.querySelectorAll(".shot-btn").forEach((b) => b.classList.remove("active"));
+    btn.classList.add("active");
+    const src = btn.getAttribute("data-src");
+    const cap = btn.getAttribute("data-caption");
+    const isWide = btn.getAttribute("data-wide") === "1";
+    galleryImg.style.opacity = "0.25";
+    setTimeout(() => {
+      if (src) galleryImg.src = src;
+      if (cap && galleryCaption) galleryCaption.textContent = cap;
+      if (galleryFrame) galleryFrame.classList.toggle("is-wide", isWide);
+      galleryImg.style.opacity = "1";
+    }, 95);
+  }
+
   if (shotGrid && galleryImg) {
     shotGrid.addEventListener("click", (e) => {
       const btn = e.target.closest(".shot-btn");
-      if (!btn) return;
-      shotGrid.querySelectorAll(".shot-btn").forEach((b) => b.classList.remove("active"));
-      btn.classList.add("active");
-      const src = btn.getAttribute("data-src");
-      const cap = btn.getAttribute("data-caption");
-      galleryImg.style.opacity = "0.25";
-      setTimeout(() => {
-        if (src) galleryImg.src = src;
-        if (cap && galleryCaption) galleryCaption.textContent = cap;
-        galleryImg.style.opacity = "1";
-      }, 95);
+      if (btn) selectGalleryShot(btn);
     });
   }
+
+  // Deep-link buttons that jump directly to a specific screenshot (e.g. foldable 2-pane)
+  document.querySelectorAll("[data-jump-shot]").forEach((el) => {
+    el.addEventListener("click", () => {
+      const targetSrc = el.getAttribute("data-jump-shot");
+      if (!targetSrc || !shotGrid) return;
+      const match = shotGrid.querySelector(`.shot-btn[data-src="${targetSrc}"]`);
+      if (match) selectGalleryShot(match);
+    });
+  });
 
   // =========================================================================
   // Authentic WP8 3D Directional Perspective Tilt on .metro-tile

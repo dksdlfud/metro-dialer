@@ -42,8 +42,8 @@
       <path d="M5.6 3.2 L9.4 3.2 L10.8 8.6 L8.1 10.2 C9.4 12.9 11.1 14.6 13.8 15.9 L15.4 13.2 L20.8 14.6 L20.8 18.4 C20.8 20.0 19.4 21.0 17.6 20.8 C9.8 20.0 4.0 14.2 3.2 6.4 C3.0 4.6 4.0 3.2 5.6 3.2 Z" fill="#FFFFFF"/>
     </g>
     <text x="22" y="42" class="f-semi" font-size="11.5" fill="#C9F7C9" letter-spacing="1.6">TELECOM INCALL</text>
-    <text x="22" y="96" class="f-light" font-size="28" fill="#FFFFFF">기본 전화 앱 완벽 연동</text>
-    <text x="22" y="128" class="f-sans" font-size="13.5" fill="#E3FFE3">InCallService, 근접 센서 화면 끄기, 통화 중 알림</text>
+    <text x="22" y="96" class="f-light" font-size="28" fill="#FFFFFF">위로 밀어 수신 &amp; 문자 거절</text>
+    <text x="22" y="128" class="f-sans" font-size="13.5" fill="#E3FFE3">WP8 수신 제스처, 빠른 답장, 연결 진동, 근접 센서</text>
   </g>
 
   <!-- Row 2 (3 Metro Feature Tiles) -->
@@ -55,9 +55,9 @@
       <rect x="0" y="21" width="17" height="17"/>
       <rect x="21" y="21" width="17" height="17"/>
     </g>
-    <text x="22" y="42" class="f-semi" font-size="11.5" fill="#FFE4CE" letter-spacing="1.6">LIVE TILES</text>
-    <text x="22" y="96" class="f-light" font-size="28" fill="#FFFFFF">3D 플립 단축번호</text>
-    <text x="22" y="128" class="f-sans" font-size="13.5" fill="#FFF0E3">4x2 와이드 + 2x2 미디엄 3D 플립 라이브 타일</text>
+    <text x="22" y="42" class="f-semi" font-size="11.5" fill="#FFE4CE" letter-spacing="1.6">PHOTO LIVE TILES</text>
+    <text x="22" y="96" class="f-light" font-size="28" fill="#FFFFFF">사진 3D 플립 단축번호</text>
+    <text x="22" y="128" class="f-sans" font-size="13.5" fill="#FFF0E3">연락처 사진 0dp 타일 ↔ 최근 통화 요약 3D 플립</text>
   </g>
 
   <!-- Tile 5: Magenta - WP8 3D Motion & Jump List -->
@@ -80,8 +80,8 @@
       <path d="M18 2 L34 8 L34 20 C34 30 26 36 18 40 C10 36 2 30 2 20 L2 8 Z"/>
       <polyline points="11,20 16,25 26,15"/>
     </g>
-    <text x="22" y="42" class="f-semi" font-size="11.5" fill="#CCFBF9" letter-spacing="1.6">ZERO TRACKING</text>
-    <text x="22" y="96" class="f-light" font-size="28" fill="#FFFFFF">100% 오프라인 무료 앱</text>
-    <text x="22" y="128" class="f-sans" font-size="13.5" fill="#E3FFFE">인터넷 권한 없음, 광고 없음, 공식 20색 + 다크/라이트</text>
+    <text x="22" y="42" class="f-semi" font-size="11.5" fill="#CCFBF9" letter-spacing="1.6">SPAM BLOCK &amp; SPEED</text>
+    <text x="22" y="96" class="f-light" font-size="28" fill="#FFFFFF">OS 스팸 차단 &amp; 27.7배 엔진</text>
+    <text x="22" y="128" class="f-sans" font-size="13.5" fill="#E3FFFE">BlockedNumberContract, MetroCore, 인앱 자동 업데이트</text>
   </g>
 </svg>

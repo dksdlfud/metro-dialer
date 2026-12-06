@@ -1,0 +1,782 @@
+:root {
+  --bg: #000000;
+  --fg: #ffffff;
+  --surface: #1a1a1a;
+  --surface-hover: #252525;
+  --chrome: #1f1f1f;
+  --subtle: #999999;
+  --muted: #666666;
+  --divider: #2b2b2b;
+  --pivot-dim: rgba(255, 255, 255, 0.4);
+  --accent: #0050ef;
+  --accent-dark: #0039ab;
+  --on-accent: #ffffff;
+  --border-w: 2.25px;
+  --appbar-h: 56px;
+}
+
+html[data-theme="light"] {
+  --bg: #ffffff;
+  --fg: #212121;
+  --surface: #ebebeb;
+  --surface-hover: #dfdfdf;
+  --chrome: #dddddd;
+  --subtle: #666666;
+  --muted: #999999;
+  --divider: #d4d4d4;
+  --pivot-dim: rgba(0, 0, 0, 0.22);
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+  border-radius: 0 !important;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  background: var(--bg);
+  color: var(--fg);
+  font-family: "Segoe UI", "Malgun Gothic", "Apple SD Gothic Neo", -apple-system, BlinkMacSystemFont, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  overflow: hidden;
+  touch-action: pan-y;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.accent-top-bar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: var(--accent);
+  z-index: 60;
+}
+
+/* Full-Viewport App-Like Metro Shell */
+.metro-shell {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  padding-top: 3px;
+  background: var(--bg);
+  transition: background-color 180ms ease, color 180ms ease;
+}
+
+.shell-inner {
+  width: 100%;
+  max-width: 980px;
+  margin: 0 auto;
+  padding: 0 18px;
+}
+
+/* Top Chrome & Ring Pivot Header */
+.top-chrome {
+  flex-shrink: 0;
+  background: var(--bg);
+  padding-top: 10px;
+  z-index: 20;
+}
+
+.top-chrome-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.app-chrome-title {
+  font-size: 12.5px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.theme-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.swatch-row {
+  display: flex;
+  gap: 5px;
+}
+
+.swatch {
+  width: 16px;
+  height: 16px;
+  border: 2px solid transparent;
+  padding: 0;
+  cursor: pointer;
+}
+
+.swatch.active {
+  border-color: var(--fg);
+}
+
+.mode-toggle {
+  background: transparent;
+  color: var(--fg);
+  border: 2px solid var(--fg);
+  padding: 3px 9px;
+  font-size: 11.5px;
+  font-weight: 600;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.mode-toggle:hover {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+}
+
+/* Infinite Ring Pivot Header */
+.pivot-header-viewport {
+  position: relative;
+  width: 100%;
+  max-width: 980px;
+  margin: 2px auto 0;
+  height: 62px;
+  overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: pointer;
+}
+
+.pivot-header-track {
+  position: relative;
+  height: 100%;
+  width: 100%;
+}
+
+.pivot-header-item {
+  position: absolute;
+  top: 0;
+  left: 0;
+  font-size: 46px;
+  font-weight: 200;
+  line-height: 1.24;
+  letter-spacing: -0.025em;
+  white-space: nowrap;
+  color: var(--pivot-dim);
+  padding-right: 22px;
+  will-change: transform, opacity;
+  transition: color 140ms ease;
+}
+
+.pivot-header-item.selected {
+  color: var(--fg);
+}
+
+/* Infinite Ring Pivot Page Viewport */
+.pivot-viewport {
+  position: relative;
+  flex: 1;
+  width: 100%;
+  overflow: hidden;
+  background: var(--bg);
+}
+
+.pivot-pane {
+  position: absolute;
+  inset: 0;
+  visibility: hidden;
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+
+.pivot-pane.active,
+.pivot-pane.neighbor {
+  visibility: visible;
+}
+
+.pivot-pane.active {
+  pointer-events: auto;
+}
+
+.pane-scroll {
+  height: 100%;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  padding: 10px 0 calc(var(--appbar-h) + 28px);
+}
+
+/* Custom WP8 Thin Scrollbar */
+.pane-scroll::-webkit-scrollbar {
+  width: 4px;
+}
+.pane-scroll::-webkit-scrollbar-thumb {
+  background: var(--muted);
+}
+
+/* 3D Metro Tilt Surface */
+.metro-tile {
+  transform-style: preserve-3d;
+  will-change: transform;
+  transition: transform 110ms cubic-bezier(0.22, 1, 0.36, 1), background-color 120ms ease;
+}
+
+/* Pane 0: Hero */
+.hero-grid {
+  display: grid;
+  grid-template-columns: 1.15fr 0.85fr;
+  gap: 32px;
+  align-items: start;
+  padding-top: 6px;
+}
+
+.hero-title {
+  margin: 0 0 14px;
+  font-size: clamp(26px, 4vw, 38px);
+  font-weight: 300;
+  line-height: 1.24;
+  letter-spacing: -0.02em;
+}
+
+.hero-desc {
+  margin: 0 0 18px;
+  color: var(--subtle);
+  font-size: 15px;
+  line-height: 1.55;
+}
+
+.hero-desc strong {
+  color: var(--fg);
+  font-weight: 500;
+}
+
+.meta-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 20px;
+}
+
+.meta-chip {
+  background: var(--surface);
+  color: var(--fg);
+  font-size: 12px;
+  padding: 5px 10px;
+  font-weight: 500;
+}
+
+.meta-accent {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.hero-cta-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 18px;
+}
+
+.btn-download {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  background: var(--accent);
+  color: var(--on-accent);
+  padding: 14px 22px;
+  min-width: 210px;
+  cursor: pointer;
+}
+
+.btn-download:hover {
+  background: var(--accent-dark);
+}
+
+.wp-icon {
+  width: 22px;
+  height: 22px;
+  flex-shrink: 0;
+}
+
+.btn-download-text {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.2;
+}
+
+.btn-main {
+  font-size: 17px;
+  font-weight: 500;
+}
+
+.btn-sub {
+  font-size: 11.5px;
+  opacity: 0.85;
+  margin-top: 2px;
+}
+
+.btn-outline {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: var(--border-w) solid var(--fg);
+  background: transparent;
+  color: var(--fg);
+  padding: 13px 20px;
+  font-size: 15px;
+  font-weight: 500;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.btn-outline:hover {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+}
+
+.trust-inline {
+  display: flex;
+  align-items: stretch;
+  background: var(--surface);
+}
+
+.trust-inline-bar {
+  width: 4px;
+  background: var(--accent);
+  flex-shrink: 0;
+}
+
+.trust-inline p {
+  margin: 0;
+  padding: 11px 14px;
+  font-size: 13px;
+  color: var(--subtle);
+}
+
+.hero-preview {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.phone-frame {
+  width: 100%;
+  max-width: 280px;
+  background: #000;
+  border: 2px solid var(--divider);
+  overflow: hidden;
+  cursor: pointer;
+}
+
+.phone-frame img {
+  display: block;
+  width: 100%;
+  height: auto;
+  transition: opacity 150ms ease;
+}
+
+.swipe-hint {
+  margin: 10px 0 0;
+  font-size: 12px;
+  color: var(--muted);
+  text-align: center;
+}
+
+/* Pane 1: Gallery */
+.gallery-layout {
+  display: grid;
+  grid-template-columns: 0.9fr 1.1fr;
+  gap: 28px;
+  align-items: start;
+}
+
+.gallery-stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.phone-frame-large {
+  max-width: 300px;
+  cursor: default;
+}
+
+.gallery-caption {
+  margin-top: 10px;
+  font-size: 13.5px;
+  color: var(--subtle);
+  text-align: center;
+}
+
+.sub-heading {
+  margin: 0 0 12px;
+  font-size: 20px;
+  font-weight: 300;
+}
+
+.shot-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+}
+
+.shot-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-end;
+  min-height: 82px;
+  padding: 12px 14px;
+  background: var(--surface);
+  color: var(--fg);
+  border: none;
+  font-family: inherit;
+  cursor: pointer;
+  position: relative;
+}
+
+.shot-btn.active {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.shot-num {
+  position: absolute;
+  top: 6px;
+  right: 10px;
+  font-size: 28px;
+  font-weight: 200;
+  opacity: 0.25;
+  line-height: 1;
+}
+
+.shot-name {
+  font-size: 16px;
+  font-weight: 400;
+}
+
+/* Pane 2: Features Live Tiles */
+.tile-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 9px;
+}
+
+.feature-tile {
+  position: relative;
+  background: var(--surface);
+  padding: 20px;
+  min-height: 148px;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  overflow: hidden;
+}
+
+.feature-tile.wide {
+  grid-column: span 2;
+}
+
+.feature-tile.accent-tile {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.feature-tile.accent-tile p {
+  color: rgba(255, 255, 255, 0.88);
+}
+
+.tile-watermark {
+  position: absolute;
+  top: 6px;
+  right: 14px;
+  font-size: 52px;
+  font-weight: 200;
+  line-height: 1;
+  opacity: 0.17;
+  pointer-events: none;
+}
+
+.feature-tile h3 {
+  margin: 0 0 6px;
+  font-size: 19px;
+  font-weight: 400;
+}
+
+.feature-tile p {
+  margin: 0;
+  font-size: 13.5px;
+  color: var(--subtle);
+  line-height: 1.48;
+}
+
+/* Pane 3: Install & Security */
+.steps-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 9px;
+  margin-bottom: 16px;
+}
+
+.step-card {
+  background: var(--surface);
+  padding: 18px;
+}
+
+.step-num {
+  font-size: 34px;
+  font-weight: 200;
+  color: var(--accent);
+  line-height: 1;
+  margin-bottom: 8px;
+}
+
+.step-card h3 {
+  margin: 0 0 6px;
+  font-size: 17px;
+  font-weight: 400;
+}
+
+.step-card p {
+  margin: 0;
+  font-size: 13.5px;
+  color: var(--subtle);
+}
+
+.trust-box {
+  display: flex;
+  background: var(--surface);
+  margin-bottom: 18px;
+}
+
+.trust-accent-bar {
+  width: 5px;
+  background: var(--accent);
+  flex-shrink: 0;
+}
+
+.trust-content {
+  padding: 18px 20px;
+}
+
+.trust-content h3 {
+  margin: 0 0 6px;
+  font-size: 18px;
+  font-weight: 400;
+}
+
+.trust-content p {
+  margin: 0;
+  font-size: 13.5px;
+  color: var(--subtle);
+  line-height: 1.5;
+}
+
+.trust-content code {
+  background: var(--bg);
+  color: var(--accent);
+  padding: 1px 5px;
+  font-size: 12.5px;
+}
+
+.install-cta-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+/* Fixed WP8 Bottom Application Bar */
+.appbar-scrim {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.52);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 160ms ease;
+  z-index: 40;
+}
+
+.appbar-scrim.open {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.metro-appbar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: var(--chrome);
+  z-index: 50;
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+.appbar-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--appbar-h);
+  padding: 8px 0;
+}
+
+.appbar-actions {
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 24px;
+}
+
+.appbar-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  background: transparent;
+  border: none;
+  color: var(--fg);
+  padding: 0 4px;
+  cursor: pointer;
+  font-family: inherit;
+}
+
+.appbar-circle {
+  width: 36px;
+  height: 36px;
+  border-radius: 50% !important;
+  border: 1.8px solid var(--fg);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background-color 120ms ease, border-color 120ms ease;
+}
+
+.appbar-circle svg {
+  width: 17px;
+  height: 17px;
+}
+
+.appbar-btn.active .appbar-circle {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+}
+
+.appbar-label {
+  font-size: 10.5px;
+  font-weight: 500;
+  margin-top: 4px;
+  max-height: 0;
+  opacity: 0;
+  overflow: hidden;
+  transition: max-height 160ms ease, opacity 140ms ease;
+}
+
+.metro-appbar.open .appbar-label {
+  max-height: 18px;
+  opacity: 1;
+}
+
+.appbar-dots {
+  position: absolute;
+  right: 8px;
+  top: 6px;
+  width: 48px;
+  height: 36px;
+  background: transparent;
+  border: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  cursor: pointer;
+}
+
+.appbar-dots span {
+  width: 3.5px;
+  height: 3.5px;
+  border-radius: 50% !important;
+  background: var(--fg);
+}
+
+.appbar-menu {
+  max-height: 0;
+  overflow: hidden;
+  transition: max-height 220ms cubic-bezier(0.1, 0.9, 0.2, 1);
+  background: var(--chrome);
+}
+
+.metro-appbar.open .appbar-menu {
+  max-height: 280px;
+  padding-bottom: 14px;
+}
+
+.appbar-menu-item {
+  display: block;
+  width: 100%;
+  max-width: 980px;
+  margin: 0 auto;
+  text-align: left;
+  background: transparent;
+  border: none;
+  color: var(--fg);
+  font-family: inherit;
+  font-size: 21px;
+  font-weight: 300;
+  padding: 10px 20px;
+  cursor: pointer;
+}
+
+.appbar-menu-item:hover {
+  color: var(--accent);
+}
+
+.hidden {
+  display: none !important;
+}
+
+/* Mobile Responsive (Naver Cafe In-App Browser Optimized) */
+@media (max-width: 780px) {
+  .pivot-header-viewport {
+    height: 54px;
+  }
+  .pivot-header-item {
+    font-size: 40px;
+  }
+  .hero-grid,
+  .gallery-layout,
+  .steps-grid {
+    grid-template-columns: 1fr;
+    gap: 18px;
+  }
+  .tile-grid {
+    grid-template-columns: 1fr;
+  }
+  .feature-tile.wide {
+    grid-column: span 1;
+  }
+  .btn-download,
+  .btn-outline {
+    width: 100%;
+    justify-content: center;
+  }
+  .phone-frame {
+    max-width: 245px;
+  }
+  .phone-frame-large {
+    max-width: 260px;
+  }
+  .swatch-row {
+    gap: 4px;
+  }
+  .swatch {
+    width: 14px;
+    height: 14px;
+  }
+  .appbar-actions {
+    gap: 20px;
+  }
+}

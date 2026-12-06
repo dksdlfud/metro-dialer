@@ -1,0 +1,467 @@
+package com.metrodialer.app
+
+import android.Manifest
+import android.content.Intent
+import android.net.Uri
+import android.os.Build
+import android.os.Bundle
+import android.provider.ContactsContract
+import android.widget.Toast
+import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.viewModels
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.metrodialer.app.telecom.CallManager
+import com.metrodialer.app.telecom.InCallActivity
+import com.metrodialer.app.ui.components.MetroAccentPickerOverlay
+import com.metrodialer.app.ui.components.MetroAppBarAction
+import com.metrodialer.app.ui.components.MetroAppBarMenuItem
+import com.metrodialer.app.ui.components.MetroApplicationBar
+import com.metrodialer.app.ui.components.MetroRingPivot
+import com.metrodialer.app.ui.components.rememberMetroPivotState
+import com.metrodialer.app.ui.icons.MetroIcon
+import com.metrodialer.app.ui.icons.MetroIconType
+import com.metrodialer.app.ui.screens.ContactsScreen
+import com.metrodialer.app.ui.screens.KeypadScreen
+import com.metrodialer.app.ui.screens.RecentsScreen
+import com.metrodialer.app.ui.screens.SpeedDialScreen
+import com.metrodialer.app.ui.theme.LocalMetroColors
+import com.metrodialer.app.ui.theme.MetroTheme
+import com.metrodialer.app.ui.theme.MetroThemeMode
+import com.metrodialer.app.util.DtmfTonePlayer
+
+class MainActivity : ComponentActivity() {
+
+    private val viewModel: DialerViewModel by viewModels()
+    private lateinit var dtmfTonePlayer: DtmfTonePlayer
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+
+        dtmfTonePlayer = DtmfTonePlayer()
+        handleDialIntent(intent)
+
+        setContent {
+            val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+            val activeCall by CallManager.activeCall.collectAsStateWithLifecycle()
+
+            LaunchedEffect(uiState.themeMode) {
+                val isDark = uiState.themeMode == MetroThemeMode.DARK
+                enableEdgeToEdge(
+                    statusBarStyle = if (isDark) {
+                        SystemBarStyle.dark(android.graphics.Color.BLACK)
+                    } else {
+                        SystemBarStyle.light(android.graphics.Color.WHITE, android.graphics.Color.WHITE)
+                    },
+                    navigationBarStyle = if (isDark) {
+                        SystemBarStyle.dark(android.graphics.Color.parseColor("#1F1F1F"))
+                    } else {
+                        SystemBarStyle.light(
+                            android.graphics.Color.parseColor("#DDDDDD"),
+                            android.graphics.Color.parseColor("#DDDDDD")
+                        )
+                    }
+                )
+            }
+
+            MetroTheme(accent = uiState.accent, themeMode = uiState.themeMode) {
+                MetroDialerRoot(
+                    uiState = uiState,
+                    hasActiveCall = activeCall != null,
+                    activeCallLabel = activeCall?.let {
+                        "통화 중 (${it.callerName ?: it.phoneNumber})"
+                    },
+                    viewModel = viewModel,
+                    dtmfTonePlayer = dtmfTonePlayer,
+                    onReturnToActiveCall = {
+                        startActivity(
+                            Intent(this@MainActivity, InCallActivity::class.java).apply {
+                                addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)
+                            }
+                        )
+                    }
+                )
+            }
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        handleDialIntent(intent)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        viewModel.refreshAll()
+    }
+
+    override fun onDestroy() {
+        dtmfTonePlayer.release()
+        super.onDestroy()
+    }
+
+    private fun handleDialIntent(intent: Intent?) {
+        val data = intent?.data ?: return
+        if (data.scheme == "tel") {
+            val number = data.schemeSpecificPart.orEmpty()
+            if (number.isNotBlank()) {
+                viewModel.setDialedNumber(number)
+            }
+        }
+    }
+}
+
+private val PIVOT_TABS = listOf("키패드", "최근 통화", "연락처", "단축번호")
+
+@Composable
+private fun MetroDialerRoot(
+    uiState: DialerUiState,
+    hasActiveCall: Boolean,
+    activeCallLabel: String?,
+    viewModel: DialerViewModel,
+    dtmfTonePlayer: DtmfTonePlayer,
+    onReturnToActiveCall: () -> Unit
+) {
+    val context = LocalContext.current
+    val colors = LocalMetroColors.current
+
+    val pivotState = rememberMetroPivotState(pageCount = PIVOT_TABS.size, initialPage = 0)
+    var appBarExpanded by remember { mutableStateOf(false) }
+    var showAccentPicker by remember { mutableStateOf(false) }
+    var contactsSearchVisible by remember { mutableStateOf(false) }
+    var isDefaultDialer by remember { mutableStateOf(CallManager.isDefaultDialer(context)) }
+
+    val permissionsLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestMultiplePermissions()
+    ) {
+        viewModel.refreshAll()
+    }
+
+    val defaultDialerLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.StartActivityForResult()
+    ) {
+        isDefaultDialer = CallManager.isDefaultDialer(context)
+        val msg = if (isDefaultDialer) {
+            "Metro 전화가 기본 전화 앱으로 설정되었습니다."
+        } else {
+            "기본 전화 앱 설정이 변경되지 않았습니다."
+        }
+        Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
+    }
+
+    val requestDialerPermissions: () -> Unit = {
+        val perms = buildList {
+            add(Manifest.permission.READ_CONTACTS)
+            add(Manifest.permission.READ_CALL_LOG)
+            add(Manifest.permission.CALL_PHONE)
+            add(Manifest.permission.READ_PHONE_STATE)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                add(Manifest.permission.POST_NOTIFICATIONS)
+            }
+        }.toTypedArray()
+        permissionsLauncher.launch(perms)
+    }
+
+    val requestDefaultDialer: () -> Unit = {
+        val roleIntent = CallManager.createRequestDefaultDialerIntent(context)
+        if (roleIntent != null) {
+            defaultDialerLauncher.launch(roleIntent)
+        } else {
+            Toast.makeText(
+                context,
+                if (CallManager.isDefaultDialer(context)) "이미 기본 전화 앱입니다." else "이 기기에서 기본 전화 앱 설정을 지원하지 않습니다.",
+                Toast.LENGTH_SHORT
+            ).show()
+        }
+    }
+
+    val startCall: (String) -> Unit = { number ->
+        val clean = number.trim()
+        if (clean.isNotEmpty()) {
+            viewModel.recordLastDialed(clean)
+            val placed = CallManager.placeRealCall(context, clean)
+            if (!placed) {
+                Toast.makeText(context, "이 기기에서는 전화를 걸 수 없습니다.", Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
+
+    val openSms: (String) -> Unit = { number ->
+        try {
+            val smsIntent = Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:$number"))
+            context.startActivity(smsIntent)
+        } catch (_: Throwable) {
+            Toast.makeText(context, "문자 앱을 열 수 없습니다.", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    val openAddContact: (String) -> Unit = { number ->
+        try {
+            val insertIntent = Intent(ContactsContract.Intents.Insert.ACTION).apply {
+                type = ContactsContract.RawContacts.CONTENT_TYPE
+                if (number.isNotBlank()) {
+                    putExtra(ContactsContract.Intents.Insert.PHONE, number)
+                }
+            }
+            context.startActivity(insertIntent)
+        } catch (_: Throwable) {
+            Toast.makeText(context, "연락처 앱을 열 수 없습니다.", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    LaunchedEffect(pivotState.currentPage) {
+        appBarExpanded = false
+    }
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(colors.background)
+    ) {
+        Column(modifier = Modifier.fillMaxSize()) {
+            if (hasActiveCall && activeCallLabel != null) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(colors.callGreen)
+                        .clickable(onClick = onReturnToActiveCall)
+                        .padding(horizontal = 18.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    MetroIcon(
+                        type = MetroIconType.PHONE,
+                        tint = Color.White,
+                        size = 15.dp
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        text = activeCallLabel,
+                        color = Color.White,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
+            }
+
+            MetroRingPivot(
+                appTitle = "전화",
+                tabs = PIVOT_TABS,
+                state = pivotState,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f),
+                trailingBadge = {
+                    if (isDefaultDialer) {
+                        Text(
+                            text = "기본 전화",
+                            color = colors.accent,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                }
+            ) { page ->
+                when (page) {
+                    0 -> KeypadScreen(
+                        dialedNumber = uiState.dialedNumber,
+                        t9Matches = uiState.t9Matches,
+                        lastDialedNumber = uiState.lastDialedNumber,
+                        onDigitPressed = { digit ->
+                            digit.firstOrNull()?.let { dtmfTonePlayer.playDigit(it) }
+                            viewModel.appendDigit(digit)
+                        },
+                        onBackspace = { viewModel.backspace() },
+                        onClearAll = { viewModel.clearDialedNumber() },
+                        onCallClick = {
+                            if (uiState.dialedNumber.isNotEmpty()) {
+                                startCall(uiState.dialedNumber)
+                            } else if (!uiState.lastDialedNumber.isNullOrEmpty()) {
+                                viewModel.setDialedNumber(uiState.lastDialedNumber)
+                            }
+                        },
+                        onQuickCallContact = { contact ->
+                            startCall(contact.phoneNumber)
+                        },
+                        onSelectMatch = { contact ->
+                            viewModel.setDialedNumber(contact.phoneNumber)
+                        },
+                        onAddContact = { num -> openAddContact(num) },
+                        onSpeedDialOneLongPress = {
+                            val slot1 = uiState.speedDialSlots.firstOrNull { it.slotNumber == 1 }?.contact
+                            if (slot1 != null) {
+                                startCall(slot1.phoneNumber)
+                            } else {
+                                Toast.makeText(context, "단축번호 1번이 지정되어 있지 않습니다.", Toast.LENGTH_SHORT).show()
+                            }
+                        }
+                    )
+
+                    1 -> RecentsScreen(
+                        callLogs = uiState.callLogs,
+                        permissionGranted = uiState.callLogsPermissionGranted,
+                        visitTrigger = pivotState.pageVisitCounter,
+                        onRequestPermissions = requestDialerPermissions,
+                        onCallNumber = { number, _ -> startCall(number) },
+                        onSendSms = openSms,
+                        onEditInKeypad = { number ->
+                            viewModel.setDialedNumber(number)
+                            pivotState.flyToPage(0)
+                        },
+                        onAddContact = openAddContact
+                    )
+
+                    2 -> ContactsScreen(
+                        contacts = uiState.contacts,
+                        permissionGranted = uiState.contactsPermissionGranted,
+                        searchVisible = contactsSearchVisible,
+                        visitTrigger = pivotState.pageVisitCounter,
+                        onRequestPermissions = requestDialerPermissions,
+                        onCallContact = { contact -> startCall(contact.phoneNumber) },
+                        onSendSms = openSms,
+                        onEditInKeypad = { number ->
+                            viewModel.setDialedNumber(number)
+                            pivotState.flyToPage(0)
+                        },
+                        onPinToSpeedDial = { contact ->
+                            val slot = viewModel.pinContactToFirstEmptySlot(contact)
+                            Toast.makeText(
+                                context,
+                                "${contact.name}님을 단축번호 ${slot}번에 등록했습니다.",
+                                Toast.LENGTH_SHORT
+                            ).show()
+                        }
+                    )
+
+                    3 -> SpeedDialScreen(
+                        slots = uiState.speedDialSlots,
+                        contacts = uiState.contacts,
+                        callLogs = uiState.callLogs,
+                        visitTrigger = pivotState.pageVisitCounter,
+                        onCallContact = { contact -> startCall(contact.phoneNumber) },
+                        onAssignSlot = { slot, contact -> viewModel.assignSpeedDial(slot, contact) }
+                    )
+                }
+            }
+
+            Box(modifier = Modifier.fillMaxWidth()) {
+                val barActions = listOf(
+                    MetroAppBarAction(
+                        icon = MetroIconType.DIALPAD,
+                        label = "키패드",
+                        active = pivotState.currentPage == 0,
+                        onClick = { pivotState.flyToPage(0) }
+                    ),
+                    MetroAppBarAction(
+                        icon = MetroIconType.SEARCH,
+                        label = "검색",
+                        active = pivotState.currentPage == 2 && contactsSearchVisible,
+                        onClick = {
+                            if (pivotState.currentPage != 2) {
+                                contactsSearchVisible = true
+                                pivotState.flyToPage(2)
+                            } else {
+                                contactsSearchVisible = !contactsSearchVisible
+                            }
+                        }
+                    ),
+                    MetroAppBarAction(
+                        icon = MetroIconType.PERSON_ADD,
+                        label = "새 연락처",
+                        onClick = { openAddContact(uiState.dialedNumber) }
+                    ),
+                    MetroAppBarAction(
+                        icon = MetroIconType.PALETTE,
+                        label = "테마",
+                        onClick = { showAccentPicker = true }
+                    )
+                )
+
+                val barMenuItems = listOf(
+                    MetroAppBarMenuItem(
+                        label = "기본 전화 앱 설정",
+                        onClick = requestDefaultDialer
+                    ),
+                    MetroAppBarMenuItem(
+                        label = "권한 설정",
+                        onClick = requestDialerPermissions
+                    ),
+                    MetroAppBarMenuItem(
+                        label = "배경 모드 (${uiState.themeMode.displayName})",
+                        onClick = { viewModel.toggleThemeMode() }
+                    ),
+                    MetroAppBarMenuItem(
+                        label = "테마 및 액센트",
+                        onClick = { showAccentPicker = true }
+                    )
+                )
+
+                MetroApplicationBar(
+                    actions = barActions,
+                    menuItems = barMenuItems,
+                    expanded = appBarExpanded,
+                    onSetExpanded = { appBarExpanded = it }
+                )
+            }
+        }
+
+        if (appBarExpanded) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(bottom = 320.dp)
+                    .fillMaxSize()
+                    .background(colors.background.copy(alpha = 0.45f))
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null
+                    ) { appBarExpanded = false }
+            )
+        }
+
+        AnimatedVisibility(
+            visible = showAccentPicker,
+            enter = fadeIn(),
+            exit = fadeOut()
+        ) {
+            MetroAccentPickerOverlay(
+                currentAccent = uiState.accent,
+                currentThemeMode = uiState.themeMode,
+                onSelectAccent = { viewModel.setAccent(it) },
+                onSelectThemeMode = { viewModel.setThemeMode(it) },
+                onDismiss = { showAccentPicker = false }
+            )
+        }
+    }
+}

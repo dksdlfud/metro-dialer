@@ -11,20 +11,25 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.metrodialer.app.MainActivity
 import com.metrodialer.app.data.DialerRepository
 import com.metrodialer.app.ui.theme.MetroTheme
 import com.metrodialer.app.ui.theme.MetroThemeMode
 import com.metrodialer.app.util.DtmfTonePlayer
+import kotlinx.coroutines.delay
 
 class InCallActivity : ComponentActivity() {
 
     private lateinit var dtmfPlayer: DtmfTonePlayer
     private var proximityWakeLock: PowerManager.WakeLock? = null
+    private val requestedKeypad = mutableStateOf(false)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+
+        requestedKeypad.value = intent?.getBooleanExtra(EXTRA_SHOW_KEYPAD, false) == true
 
         val repo = DialerRepository(applicationContext)
         val accent = repo.loadAccent()
@@ -60,13 +65,24 @@ class InCallActivity : ComponentActivity() {
 
         setContent {
             val callState by CallManager.activeCall.collectAsStateWithLifecycle()
+            val showKeypadRequested by requestedKeypad
 
             LaunchedEffect(callState) {
-                if (callState == null) {
-                    releaseProximityWakeLock()
-                    finish()
+                val state = callState
+                if (state == null) {
+                    // Brief grace window in case onCallAdded delivers state right after launch
+                    delay(350L)
+                    if (CallManager.activeCall.value == null) {
+                        releaseProximityWakeLock()
+                        finish()
+                    }
                 } else {
-                    updateProximityWakeLock(callState!!)
+                    if (state.status == CallStatus.RINGING) {
+                        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+                    } else {
+                        window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+                    }
+                    updateProximityWakeLock(state)
                 }
             }
 
@@ -74,6 +90,8 @@ class InCallActivity : ComponentActivity() {
                 val active = callState ?: return@MetroTheme
                 InCallScreen(
                     callState = active,
+                    initialShowKeypad = showKeypadRequested,
+                    onSelectSimAccount = { handle -> CallManager.selectPhoneAccount(handle) },
                     onAnswer = { CallManager.answer() },
                     onEndCall = { CallManager.rejectOrDisconnect() },
                     onToggleSpeaker = { CallManager.toggleSpeaker() },
@@ -93,6 +111,14 @@ class InCallActivity : ComponentActivity() {
                     }
                 )
             }
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        if (intent.getBooleanExtra(EXTRA_SHOW_KEYPAD, false)) {
+            requestedKeypad.value = true
         }
     }
 
@@ -118,7 +144,6 @@ class InCallActivity : ComponentActivity() {
         val lock = proximityWakeLock ?: return
         try {
             if (shouldEnable && !lock.isHeld) {
-                // 30-minute safety cap
                 lock.acquire(30 * 60 * 1000L)
             } else if (!shouldEnable && lock.isHeld) {
                 lock.release(PowerManager.RELEASE_FLAG_WAIT_FOR_NO_PROXIMITY)
@@ -151,5 +176,9 @@ class InCallActivity : ComponentActivity() {
         releaseProximityWakeLock()
         dtmfPlayer.release()
         super.onDestroy()
+    }
+
+    companion object {
+        const val EXTRA_SHOW_KEYPAD = "extra_show_keypad"
     }
 }

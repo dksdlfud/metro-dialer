@@ -1,5 +1,6 @@
 package com.metrodialer.app.telecom
 
+import android.telecom.PhoneAccountHandle
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -63,6 +64,8 @@ import kotlinx.coroutines.delay
 @Composable
 fun InCallScreen(
     callState: ActiveCallUiState,
+    initialShowKeypad: Boolean = false,
+    onSelectSimAccount: (PhoneAccountHandle) -> Unit = {},
     onAnswer: () -> Unit,
     onEndCall: () -> Unit,
     onToggleSpeaker: () -> Unit,
@@ -75,8 +78,12 @@ fun InCallScreen(
     val colors = LocalMetroColors.current
     val spec = rememberAdaptiveSpec()
     val compact = LocalConfiguration.current.screenHeightDp < 480
-    var showKeypad by remember { mutableStateOf(false) }
+    var showKeypad by remember { mutableStateOf(initialShowKeypad) }
     var elapsedSeconds by remember(callState.connectedAtMillis) { mutableLongStateOf(0L) }
+
+    LaunchedEffect(initialShowKeypad) {
+        if (initialShowKeypad) showKeypad = true
+    }
 
     LaunchedEffect(callState.status, callState.connectedAtMillis) {
         val start = callState.connectedAtMillis
@@ -165,6 +172,7 @@ fun InCallScreen(
                         callState = callState,
                         showKeypad = showKeypad,
                         onSetKeypad = { showKeypad = it },
+                        onSelectSimAccount = onSelectSimAccount,
                         compact = compact,
                         onAnswer = onAnswer,
                         onEndCall = onEndCall,
@@ -197,6 +205,7 @@ fun InCallScreen(
                     callState = callState,
                     showKeypad = showKeypad,
                     onSetKeypad = { showKeypad = it },
+                    onSelectSimAccount = onSelectSimAccount,
                     compact = compact,
                     onAnswer = onAnswer,
                     onEndCall = onEndCall,
@@ -319,6 +328,7 @@ private fun CallActions(
     callState: ActiveCallUiState,
     showKeypad: Boolean,
     onSetKeypad: (Boolean) -> Unit,
+    onSelectSimAccount: (PhoneAccountHandle) -> Unit,
     compact: Boolean,
     onAnswer: () -> Unit,
     onEndCall: () -> Unit,
@@ -336,7 +346,53 @@ private fun CallActions(
     val ringHeight = if (compact) 56.dp else 68.dp
 
     Column(modifier = Modifier.fillMaxWidth()) {
-        if (callState.status == CallStatus.RINGING) {
+        if (callState.pendingSimOptions.isNotEmpty()) {
+            // Dual-SIM account picker when Android Telecom waits in STATE_SELECT_PHONE_ACCOUNT
+            Text(
+                text = "발신할 SIM 선택",
+                color = colors.textSecondary,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.padding(bottom = 10.dp)
+            )
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                callState.pendingSimOptions.forEach { option ->
+                    MetroTileSurface(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(56.dp),
+                        backgroundColor = colors.accent,
+                        pressedColor = colors.accentDark,
+                        onClick = { onSelectSimAccount(option.handle) }
+                    ) {
+                        Text(
+                            text = option.label,
+                            color = colors.onAccent,
+                            fontSize = 19.sp,
+                            fontWeight = FontWeight.Normal
+                        )
+                    }
+                }
+                Spacer(modifier = Modifier.height(4.dp))
+                MetroTileSurface(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(endBarHeight),
+                    backgroundColor = colors.endCallRed,
+                    pressedColor = Color(0xFF9E0D00),
+                    onClick = onEndCall
+                ) {
+                    Text(
+                        text = "취소",
+                        color = Color.White,
+                        fontSize = 18.sp
+                    )
+                }
+            }
+        } else if (callState.status == CallStatus.RINGING) {
             // Classic Windows Phone 8.1 Incoming Call Dual 3D Tilt Action Tiles
             Row(
                 modifier = Modifier

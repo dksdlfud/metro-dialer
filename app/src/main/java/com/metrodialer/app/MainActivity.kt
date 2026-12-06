@@ -49,12 +49,15 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.metrodialer.app.telecom.CallManager
+import com.metrodialer.app.telecom.CallNotificationManager
+import com.metrodialer.app.telecom.CallPlacementResult
 import com.metrodialer.app.telecom.InCallActivity
 import com.metrodialer.app.ui.adaptive.rememberAdaptiveSpec
 import com.metrodialer.app.ui.components.MetroAccentPickerOverlay
 import com.metrodialer.app.ui.components.MetroAppBarAction
 import com.metrodialer.app.ui.components.MetroAppBarMenuItem
 import com.metrodialer.app.ui.components.MetroApplicationBar
+import com.metrodialer.app.ui.components.MetroInfoBanner
 import com.metrodialer.app.ui.components.MetroRingPivot
 import com.metrodialer.app.ui.components.rememberMetroPivotState
 import com.metrodialer.app.ui.icons.MetroIcon
@@ -73,16 +76,21 @@ class MainActivity : ComponentActivity() {
 
     private val viewModel: DialerViewModel by viewModels()
     private lateinit var dtmfTonePlayer: DtmfTonePlayer
+    private val isDefaultDialerState = mutableStateOf(false)
+    private val canFullScreenIntentState = mutableStateOf(true)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
         dtmfTonePlayer = DtmfTonePlayer()
+        refreshSystemDialerStatus()
         handleDialIntent(intent)
 
         setContent {
             val uiState by viewModel.uiState.collectAsStateWithLifecycle()
             val activeCall by CallManager.activeCall.collectAsStateWithLifecycle()
+            val isDefaultDialer by isDefaultDialerState
+            val canFullScreenIntent by canFullScreenIntentState
 
             LaunchedEffect(uiState.themeMode) {
                 val isDark = uiState.themeMode == MetroThemeMode.DARK
@@ -106,6 +114,9 @@ class MainActivity : ComponentActivity() {
             MetroTheme(accent = uiState.accent, themeMode = uiState.themeMode) {
                 MetroDialerRoot(
                     uiState = uiState,
+                    isDefaultDialer = isDefaultDialer,
+                    canFullScreenIntent = canFullScreenIntent,
+                    onRefreshDialerStatus = { refreshSystemDialerStatus() },
                     hasActiveCall = activeCall != null,
                     activeCallLabel = activeCall?.let {
                         "통화 중 (${it.callerName ?: it.phoneNumber})"
@@ -131,7 +142,13 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
+        refreshSystemDialerStatus()
         viewModel.refreshAll()
+    }
+
+    private fun refreshSystemDialerStatus() {
+        isDefaultDialerState.value = CallManager.isDefaultDialer(this)
+        canFullScreenIntentState.value = CallNotificationManager.canUseFullScreenIntent(this)
     }
 
     override fun onDestroy() {
@@ -158,7 +175,7 @@ private val SPLIT_TABS = listOf("최근 통화", "연락처", "단축번호")
 
 private class DialerActions(
     val requestPermissions: () -> Unit,
-    val startCall: (String) -> Unit,
+    val startCall: (number: String, knownName: String?) -> Unit,
     val openSms: (String) -> Unit,
     val openAddContact: (String) -> Unit
 )
@@ -166,6 +183,9 @@ private class DialerActions(
 @Composable
 private fun MetroDialerRoot(
     uiState: DialerUiState,
+    isDefaultDialer: Boolean,
+    canFullScreenIntent: Boolean,
+    onRefreshDialerStatus: () -> Unit,
     hasActiveCall: Boolean,
     activeCallLabel: String?,
     viewModel: DialerViewModel,
@@ -185,7 +205,7 @@ private fun MetroDialerRoot(
     var appBarExpanded by remember { mutableStateOf(false) }
     var showAccentPicker by remember { mutableStateOf(false) }
     var contactsSearchVisible by remember { mutableStateOf(false) }
-    var isDefaultDialer by remember { mutableStateOf(CallManager.isDefaultDialer(context)) }
+    var pendingCallAfterPerm by remember { mutableStateOf<Pair<String, String?>?>(null) }
 
     // Keep the user on the same list page while the device is folded / unfolded.
     var wasTwoPane by remember { mutableStateOf(twoPane) }
@@ -202,18 +222,26 @@ private fun MetroDialerRoot(
 
     val permissionsLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestMultiplePermissions()
-    ) {
+    ) { result ->
         viewModel.refreshAll()
+        onRefreshDialerStatus()
+        val pending = pendingCallAfterPerm
+        pendingCallAfterPerm = null
+        if (pending != null && result[Manifest.permission.CALL_PHONE] == true) {
+            viewModel.recordLastDialed(pending.first)
+            CallManager.placeRealCall(context, pending.first, pending.second)
+        }
     }
 
     val defaultDialerLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.StartActivityForResult()
     ) {
-        isDefaultDialer = CallManager.isDefaultDialer(context)
-        val msg = if (isDefaultDialer) {
-            "Metro 전화가 기본 전화 앱으로 설정되었습니다."
+        onRefreshDialerStatus()
+        val nowDefault = CallManager.isDefaultDialer(context)
+        val msg = if (nowDefault) {
+            "메트로 전화가 기본 전화 앱으로 설정되었습니다."
         } else {
-            "기본 전화 앱 설정이 변경되지 않았습니다."
+            "기본 전화 앱으로 설정해야 자체 통화 화면이 표시됩니다."
         }
         Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
     }
@@ -234,23 +262,46 @@ private fun MetroDialerRoot(
     val requestDefaultDialer: () -> Unit = {
         val roleIntent = CallManager.createRequestDefaultDialerIntent(context)
         if (roleIntent != null) {
-            defaultDialerLauncher.launch(roleIntent)
+            try {
+                defaultDialerLauncher.launch(roleIntent)
+            } catch (_: Throwable) {
+                Toast.makeText(context, "설정 > 기본 앱 > 전화 앱에서 메트로 전화를 선택해 주세요.", Toast.LENGTH_LONG).show()
+            }
         } else {
             Toast.makeText(
                 context,
-                if (CallManager.isDefaultDialer(context)) "이미 기본 전화 앱입니다." else "이 기기에서 기본 전화 앱 설정을 지원하지 않습니다.",
+                if (CallManager.isDefaultDialer(context)) "이미 기본 전화 앱입니다." else "설정 > 기본 앱 > 전화 앱에서 메트로 전화를 선택해 주세요.",
                 Toast.LENGTH_SHORT
             ).show()
         }
     }
 
-    val startCall: (String) -> Unit = { number ->
+    val openFullScreenIntentSettings: () -> Unit = {
+        val intent = CallNotificationManager.createFullScreenIntentSettingsIntent(context)
+        if (intent != null) {
+            try {
+                context.startActivity(intent)
+            } catch (_: Throwable) {
+            }
+        }
+    }
+
+    val startCall: (String, String?) -> Unit = { number, knownName ->
         val clean = number.trim()
         if (clean.isNotEmpty()) {
-            viewModel.recordLastDialed(clean)
-            val placed = CallManager.placeRealCall(context, clean)
-            if (!placed) {
-                Toast.makeText(context, "이 기기에서는 전화를 걸 수 없습니다.", Toast.LENGTH_SHORT).show()
+            when (CallManager.placeRealCall(context, clean, knownName)) {
+                CallPlacementResult.PLACED_AS_DEFAULT_DIALER,
+                CallPlacementResult.PLACED_VIA_SYSTEM -> {
+                    viewModel.recordLastDialed(clean)
+                }
+                CallPlacementResult.NEED_CALL_PERMISSION -> {
+                    pendingCallAfterPerm = clean to knownName
+                    Toast.makeText(context, "전화 걸기 권한을 허용해 주세요.", Toast.LENGTH_SHORT).show()
+                    requestDialerPermissions()
+                }
+                CallPlacementResult.FAILED -> {
+                    Toast.makeText(context, "이 기기에서는 전화를 걸 수 없습니다.", Toast.LENGTH_SHORT).show()
+                }
             }
         }
     }
@@ -300,6 +351,7 @@ private fun MetroDialerRoot(
                     modifier = Modifier
                         .fillMaxWidth()
                         .background(colors.callGreen)
+                        .statusBarsPadding()
                         .clickable(onClick = onReturnToActiveCall)
                         .padding(horizontal = 18.dp, vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically
@@ -443,6 +495,22 @@ private fun MetroDialerRoot(
                         )
                     }
                 }
+            }
+
+            if (!isDefaultDialer) {
+                MetroInfoBanner(
+                    title = "자체 통화 화면을 쓰려면 기본 전화 앱으로 설정하세요",
+                    actionLabel = "설정",
+                    onAction = requestDefaultDialer,
+                    modifier = Modifier.padding(horizontal = MetroSpec.PAGE_PAD, vertical = 4.dp)
+                )
+            } else if (!canFullScreenIntent) {
+                MetroInfoBanner(
+                    title = "잠금 화면 수신 전화 표시 권한을 허용하세요",
+                    actionLabel = "허용",
+                    onAction = openFullScreenIntentSettings,
+                    modifier = Modifier.padding(horizontal = MetroSpec.PAGE_PAD, vertical = 4.dp)
+                )
             }
 
             Box(modifier = Modifier.fillMaxWidth()) {
@@ -607,18 +675,18 @@ private fun KeypadPage(
         onClearAll = { viewModel.clearDialedNumber() },
         onCallClick = {
             if (uiState.dialedNumber.isNotEmpty()) {
-                actions.startCall(uiState.dialedNumber)
+                actions.startCall(uiState.dialedNumber, null)
             } else if (!uiState.lastDialedNumber.isNullOrEmpty()) {
                 viewModel.setDialedNumber(uiState.lastDialedNumber)
             }
         },
-        onQuickCallContact = { contact -> actions.startCall(contact.phoneNumber) },
+        onQuickCallContact = { contact -> actions.startCall(contact.phoneNumber, contact.name) },
         onSelectMatch = { contact -> viewModel.setDialedNumber(contact.phoneNumber) },
         onAddContact = { num -> actions.openAddContact(num) },
         onSpeedDialOneLongPress = {
             val slot1 = uiState.speedDialSlots.firstOrNull { it.slotNumber == 1 }?.contact
             if (slot1 != null) {
-                actions.startCall(slot1.phoneNumber)
+                actions.startCall(slot1.phoneNumber, slot1.name)
             } else {
                 Toast.makeText(context, "단축번호 1번이 지정되어 있지 않습니다.", Toast.LENGTH_SHORT).show()
             }
@@ -638,7 +706,7 @@ private fun RecentsPage(
         permissionGranted = uiState.callLogsPermissionGranted,
         visitTrigger = visitTrigger,
         onRequestPermissions = actions.requestPermissions,
-        onCallNumber = { number, _ -> actions.startCall(number) },
+        onCallNumber = { number, name -> actions.startCall(number, name) },
         onSendSms = actions.openSms,
         onEditInKeypad = onEditInKeypad,
         onAddContact = actions.openAddContact
@@ -661,7 +729,7 @@ private fun ContactsPage(
         searchVisible = searchVisible,
         visitTrigger = visitTrigger,
         onRequestPermissions = actions.requestPermissions,
-        onCallContact = { contact -> actions.startCall(contact.phoneNumber) },
+        onCallContact = { contact -> actions.startCall(contact.phoneNumber, contact.name) },
         onSendSms = actions.openSms,
         onEditInKeypad = onEditInKeypad,
         onPinToSpeedDial = { contact ->
@@ -687,7 +755,7 @@ private fun SpeedDialPage(
         contacts = uiState.contacts,
         callLogs = uiState.callLogs,
         visitTrigger = visitTrigger,
-        onCallContact = { contact -> actions.startCall(contact.phoneNumber) },
+        onCallContact = { contact -> actions.startCall(contact.phoneNumber, contact.name) },
         onAssignSlot = { slot, contact -> viewModel.assignSpeedDial(slot, contact) }
     )
 }

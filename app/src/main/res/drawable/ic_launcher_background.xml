@@ -4,7 +4,13 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
+    <!-- Vibrant WP8 / Phone Emerald Green Base -->
     <path
-        android:fillColor="#0050EF"
+        android:fillColor="#109E3A"
         android:pathData="M0,0h108v108h-108z" />
+    <!-- Subtle WP8 Orthogonal Grid Lines -->
+    <path
+        android:strokeColor="#28FFFFFF"
+        android:strokeWidth="0.55"
+        android:pathData="M10.8,0 V108 M21.6,0 V108 M32.4,0 V108 M43.2,0 V108 M54.0,0 V108 M64.8,0 V108 M75.6,0 V108 M86.4,0 V108 M97.2,0 V108 M0,10.8 H108 M0,21.6 H108 M0,32.4 H108 M0,43.2 H108 M0,54.0 H108 M0,64.8 H108 M0,75.6 H108 M0,86.4 H108 M0,97.2 H108" />
 </vector>

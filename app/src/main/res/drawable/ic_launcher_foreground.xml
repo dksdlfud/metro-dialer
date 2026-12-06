@@ -4,8 +4,32 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <!-- Classic flat WP8 white phone handset glyph -->
-    <path
-        android:fillColor="#FFFFFF"
-        android:pathData="M36.5,32.5c-2.2,2.2 -3.3,5.2 -2.8,8.5c1.1,7.3 5.5,15.9 12.6,23.0c7.1,7.1 15.7,11.5 23.0,12.6c3.3,0.5 6.3,-0.6 8.5,-2.8l4.2,-4.2c1.2,-1.2 1.2,-3.1 0,-4.3l-8.1,-8.1c-1.2,-1.2 -3.1,-1.2 -4.3,0l-3.9,3.9c-0.7,0.7 -1.8,0.9 -2.7,0.5c-4.2,-1.9 -8.3,-5.1 -11.9,-8.7c-3.6,-3.6 -6.8,-7.7 -8.7,-11.9c-0.4,-0.9 -0.2,-2.0 0.5,-2.7l3.9,-3.9c1.2,-1.2 1.2,-3.1 0,-4.3l-8.1,-8.1c-1.2,-1.2 -3.1,-1.2 -4.3,0L36.5,32.5z" />
+
+    <!-- Generous adaptive safe-zone scale (0.88 around center) for Circle/Squircle/Square masks -->
+    <group
+        android:pivotX="54"
+        android:pivotY="54"
+        android:scaleX="0.88"
+        android:scaleY="0.88">
+
+        <!-- Upper Earpiece Cap -->
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M35.5,28.8 C36.7,27.6 38.7,27.6 39.9,28.8 L45.9,34.8 C47.1,36.0 47.1,38.0 45.9,39.2 L43.8,41.3 L33.4,30.9 Z" />
+
+        <!-- Main Ergonomic Curved Handset Body -->
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M31.9,32.4 L42.3,42.8 L40.1,45.0 C39.2,45.9 39.0,47.3 39.6,48.5 C41.6,52.6 44.6,56.6 48.2,60.2 C51.8,63.8 55.8,66.8 59.9,68.8 C61.1,69.4 62.5,69.2 63.4,68.3 L65.6,66.1 L76.0,76.5 C73.6,78.5 70.3,79.3 66.8,78.8 C58.8,77.6 49.6,72.8 41.9,65.1 C34.2,57.4 29.4,48.2 28.2,40.2 C27.7,36.7 28.5,33.4 31.9,32.4 Z" />
+
+        <!-- Lower Mouthpiece Cap -->
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M67.1,64.6 L69.2,62.5 C70.4,61.3 72.4,61.3 73.6,62.5 L79.6,68.5 C80.8,69.7 80.8,71.7 79.6,72.9 L77.5,75.0 Z" />
+
+        <!-- Sharp 3x3 Square WP8 Keypad Grid -->
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M53.2,29.4 h5.8 v5.8 h-5.8 Z M61.2,29.4 h5.8 v5.8 h-5.8 Z M69.2,29.4 h5.8 v5.8 h-5.8 Z M53.2,37.4 h5.8 v5.8 h-5.8 Z M61.2,37.4 h5.8 v5.8 h-5.8 Z M69.2,37.4 h5.8 v5.8 h-5.8 Z M53.2,45.4 h5.8 v5.8 h-5.8 Z M61.2,45.4 h5.8 v5.8 h-5.8 Z M69.2,45.4 h5.8 v5.8 h-5.8 Z" />
+    </group>
 </vector>

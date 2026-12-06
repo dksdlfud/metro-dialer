@@ -7,26 +7,26 @@
     <img src="docs/assets/readme/btn-pages.svg" alt="다운로드 및 소개 페이지 열기" width="360" />
   </a>
   &nbsp;
-  <a href="https://github.com/dksdlfud/metro-dialer/releases/latest/download/MetroDialer-v1.1.0.apk">
-    <img src="docs/assets/readme/btn-apk.svg" alt="MetroDialer v1.1.0 APK 바로 받기" width="360" />
+  <a href="https://github.com/dksdlfud/metro-dialer/releases/latest/download/MetroDialer-v1.1.1.apk">
+    <img src="docs/assets/readme/btn-apk.svg" alt="MetroDialer v1.1.1 APK 바로 받기" width="360" />
   </a>
 </p>
 
 ---
 
-# 메트로 전화 (MetroDialer) `v1.1.0`
+# 메트로 전화 (MetroDialer) `v1.1.1`
 
-**Windows Phone 8.1 공식 SDK 디자인**과 **HarmonyOS 풀 UI** 두 가지 스타일을 하나의 **초경량(1.15 MB)** 무료 안드로이드 전화 앱에 담았습니다.
+**Windows Phone 8.1 공식 SDK 디자인**과 **HarmonyOS 풀 UI** 두 가지 스타일을 하나의 **초경량(1.16 MB)** 무료 안드로이드 전화 앱에 담았습니다.
 
 | 항목 | 사양 |
 | :--- | :--- |
-| **최신 버전** | `v1.1.0` (`versionCode 2`) |
-| **APK 크기** | `1.15 MB` (R8 최적화 릴리스 빌드) |
+| **최신 버전** | `v1.1.1` (`versionCode 3`) |
+| **APK 크기** | `1.16 MB` (R8 최적화 릴리스 빌드) |
 | **최소 지원 버전** | `Android 6.0` (Marshmallow, API 23) 이상 |
 | **디자인 스타일** | `Windows Phone 8.1` + `HarmonyOS` 실시간 전환 (다크/라이트 + 20색 액센트) |
 | **보안 및 권한** | `INTERNET` 권한 미포함 100% 오프라인 앱, 광고 없음, 추적기 없음 |
 | **다운로드 페이지** | https://dksdlfud.github.io/metro-dialer/ |
-| **APK 직접 다운로드** | https://github.com/dksdlfud/metro-dialer/releases/latest/download/MetroDialer-v1.1.0.apk |
+| **APK 직접 다운로드** | https://github.com/dksdlfud/metro-dialer/releases/latest/download/MetroDialer-v1.1.1.apk |
 
 ---
 
@@ -70,6 +70,6 @@
 
 ## 설치 및 업데이트
 
-1. [MetroDialer-v1.1.0.apk](https://github.com/dksdlfud/metro-dialer/releases/latest/download/MetroDialer-v1.1.0.apk) 파일을 내려받아 설치합니다.
+1. [MetroDialer-v1.1.1.apk](https://github.com/dksdlfud/metro-dialer/releases/latest/download/MetroDialer-v1.1.1.apk) 파일을 내려받아 설치합니다.
 2. 기존 `v1.0.0` 사용자는 앱을 삭제하지 않고 그대로 덮어쓰기 업데이트할 수 있습니다.
 3. 앱 실행 후 메뉴에서 **기본 전화 앱 설정**을 켜면 수신/발신 통화 화면까지 동일 스타일로 사용할 수 있습니다.

@@ -59,6 +59,7 @@ import com.metrodialer.app.ui.components.MetroAppBarMenuItem
 import com.metrodialer.app.ui.components.MetroApplicationBar
 import com.metrodialer.app.ui.components.MetroInfoBanner
 import com.metrodialer.app.ui.components.MetroRingPivot
+import com.metrodialer.app.ui.components.MetroUpdateOverlay
 import com.metrodialer.app.ui.components.rememberMetroPivotState
 import com.metrodialer.app.ui.icons.MetroIcon
 import com.metrodialer.app.ui.icons.MetroIconType
@@ -70,6 +71,7 @@ import com.metrodialer.app.ui.theme.LocalMetroColors
 import com.metrodialer.app.ui.theme.MetroSpec
 import com.metrodialer.app.ui.theme.MetroTheme
 import com.metrodialer.app.ui.theme.MetroThemeMode
+import com.metrodialer.app.util.AppUpdater
 import com.metrodialer.app.util.DtmfTonePlayer
 
 class MainActivity : ComponentActivity() {
@@ -204,8 +206,10 @@ private fun MetroDialerRoot(
 
     var appBarExpanded by remember { mutableStateOf(false) }
     var showAccentPicker by remember { mutableStateOf(false) }
+    var showUpdateOverlay by remember { mutableStateOf(false) }
     var contactsSearchVisible by remember { mutableStateOf(false) }
     var pendingCallAfterPerm by remember { mutableStateOf<Pair<String, String?>?>(null) }
+    val appVersion = remember { AppUpdater.getCurrentVersionName(context) }
 
     // Keep the user on the same list page while the device is folded / unfolded.
     var wasTwoPane by remember { mutableStateOf(twoPane) }
@@ -559,6 +563,10 @@ private fun MetroDialerRoot(
 
                 val barMenuItems = listOf(
                     MetroAppBarMenuItem(
+                        label = "앱 업데이트 확인 (v$appVersion)",
+                        onClick = { showUpdateOverlay = true }
+                    ),
+                    MetroAppBarMenuItem(
                         label = "기본 전화 앱 설정",
                         onClick = requestDefaultDialer
                     ),
@@ -609,7 +617,18 @@ private fun MetroDialerRoot(
                 currentThemeMode = uiState.themeMode,
                 onSelectAccent = { viewModel.setAccent(it) },
                 onSelectThemeMode = { viewModel.setThemeMode(it) },
+                onOpenUpdateCheck = { showUpdateOverlay = true },
                 onDismiss = { showAccentPicker = false }
+            )
+        }
+
+        AnimatedVisibility(
+            visible = showUpdateOverlay,
+            enter = fadeIn(),
+            exit = fadeOut()
+        ) {
+            MetroUpdateOverlay(
+                onDismiss = { showUpdateOverlay = false }
             )
         }
     }

@@ -418,6 +418,7 @@ fun MetroAccentPickerOverlay(
     currentThemeMode: MetroThemeMode,
     onSelectAccent: (MetroAccent) -> Unit,
     onSelectThemeMode: (MetroThemeMode) -> Unit,
+    onOpenUpdateCheck: () -> Unit = {},
     onDismiss: () -> Unit
 ) {
     val colors = LocalMetroColors.current
@@ -461,12 +462,25 @@ fun MetroAccentPickerOverlay(
 
         Spacer(modifier = Modifier.height(2.dp))
 
-        Text(
-            text = "테마",
-            color = colors.textPrimary,
-            fontSize = 42.sp,
-            fontWeight = FontWeight.ExtraLight
-        )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.Bottom,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Text(
+                text = "테마",
+                color = colors.textPrimary,
+                fontSize = 42.sp,
+                fontWeight = FontWeight.ExtraLight
+            )
+            MetroButton(
+                label = "업데이트 확인",
+                onClick = {
+                    onDismiss()
+                    onOpenUpdateCheck()
+                }
+            )
+        }
 
         Spacer(modifier = Modifier.height(10.dp))
 

@@ -10,6 +10,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -157,14 +158,17 @@ fun SpeedDialScreen(
         }
     }
 
-    Box(
+    // Wide panes (foldable inner display) use a 3-column grid: the 4x2 hero tile spans
+    // two columns exactly like the Windows Phone Start screen (wide = 2 medium tiles).
+    BoxWithConstraints(
         modifier = modifier
             .fillMaxSize()
             .background(colors.background)
     ) {
+        val gridColumns = if (maxWidth >= 520.dp) 3 else 2
         Column(modifier = Modifier.fillMaxSize()) {
             LazyVerticalGrid(
-                columns = GridCells.Fixed(2),
+                columns = GridCells.Fixed(gridColumns),
                 contentPadding = PaddingValues(horizontal = MetroSpec.PAGE_PAD, vertical = 10.dp),
                 horizontalArrangement = Arrangement.spacedBy(MetroSpec.TILE_GAP),
                 verticalArrangement = Arrangement.spacedBy(MetroSpec.TILE_GAP),

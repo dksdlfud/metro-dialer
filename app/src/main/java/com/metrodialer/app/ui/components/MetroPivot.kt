@@ -107,6 +107,21 @@ class MetroPivotState(
 
     fun ring(i: Int): Int = ((i % pageCount) + pageCount) % pageCount
 
+    /** Instantly selects a page without animation (used when the window is folded / unfolded). */
+    fun jumpTo(index: Int) {
+        val target = ring(index)
+        animJob?.cancel()
+        isAnimating = false
+        dragDxPx = 0f
+        neighborPage = -1
+        headerOffsetPx = 0f
+        contentTranslationXPx = 0f
+        contentAlpha = 1f
+        currentPage = target
+        headerFirst = target
+        headerSelected = target
+    }
+
     fun widthOf(i: Int): Float = titleWidthsPx[ring(i)]
 
     internal fun onPanDelta(delta: Float) {

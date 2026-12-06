@@ -7,6 +7,7 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -97,60 +98,86 @@ fun KeypadScreen(
         scrollState.scrollTo(scrollState.maxValue)
     }
 
+    // Adaptive vertical metrics: full size on phones/foldables, compressed on ultra-short
+    // landscape panes so all 4 keypad rows and the call bar remain visible without clipping.
+    BoxWithConstraints(modifier = modifier.fillMaxSize()) {
+    val ultraCompactH = maxHeight < 340.dp
+    val compactH = maxHeight < 460.dp
+    val displayH = when {
+        ultraCompactH -> 34.dp
+        compactH -> 46.dp
+        else -> 62.dp
+    }
+    val callBarH = when {
+        ultraCompactH -> 36.dp
+        compactH -> 44.dp
+        else -> 54.dp
+    }
+    val rowGap = if (ultraCompactH) 3.dp else 4.dp
+    val minT9Reserve = if (ultraCompactH) 0.dp else 40.dp
+    val reservedH = displayH + callBarH + (rowGap * 3) + 21.dp + minT9Reserve
+    val keyH = ((maxHeight - reservedH) / 4f).coerceIn(26.dp, 64.dp)
+    val keyDigitSize = if (keyH < 42.dp) 21.sp else 31.sp
+    val showSubLabels = keyH >= 40.dp
+
     Column(
-        modifier = modifier
+        modifier = Modifier
             .fillMaxSize()
             .background(colors.background)
             .padding(horizontal = 12.dp)
     ) {
-        // Top flexible T9 match suggestion area
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .weight(1f)
-        ) {
-            when {
-                dialedNumber.isNotEmpty() && t9Matches.isNotEmpty() -> {
-                    LazyColumn(
-                        modifier = Modifier.fillMaxSize(),
-                        verticalArrangement = Arrangement.Bottom
-                    ) {
-                        itemsIndexed(t9Matches.take(5), key = { _, it -> it.contact.id }) { idx, match ->
-                            T9MatchRow(
-                                match = match,
-                                index = idx,
-                                onSelect = { onSelectMatch(match.contact) },
-                                onCall = { onQuickCallContact(match.contact) }
+        // Top flexible T9 match suggestion area (collapsed when empty on ultra-short landscape)
+        if (!ultraCompactH || dialedNumber.isNotEmpty()) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f)
+            ) {
+                when {
+                    dialedNumber.isNotEmpty() && t9Matches.isNotEmpty() -> {
+                        LazyColumn(
+                            modifier = Modifier.fillMaxSize(),
+                            verticalArrangement = Arrangement.Bottom
+                        ) {
+                            itemsIndexed(t9Matches.take(5), key = { _, it -> it.contact.id }) { idx, match ->
+                                T9MatchRow(
+                                    match = match,
+                                    index = idx,
+                                    onSelect = { onSelectMatch(match.contact) },
+                                    onCall = { onQuickCallContact(match.contact) }
+                                )
+                            }
+                        }
+                    }
+                    dialedNumber.isNotEmpty() -> {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(bottom = 4.dp),
+                            contentAlignment = Alignment.BottomStart
+                        ) {
+                            Text(
+                                text = "일치하는 연락처 없음",
+                                color = colors.textMuted,
+                                fontSize = 13.sp,
+                                modifier = Modifier.padding(horizontal = 4.dp)
                             )
                         }
                     }
-                }
-                dialedNumber.isNotEmpty() -> {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .padding(bottom = 8.dp),
-                        contentAlignment = Alignment.BottomStart
-                    ) {
-                        Text(
-                            text = "일치하는 연락처 없음",
-                            color = colors.textMuted,
-                            fontSize = 13.sp,
-                            modifier = Modifier.padding(horizontal = 4.dp)
-                        )
+                    else -> {
+                        Spacer(modifier = Modifier.fillMaxSize())
                     }
                 }
-                else -> {
-                    Spacer(modifier = Modifier.fillMaxSize())
-                }
             }
+        } else {
+            Spacer(modifier = Modifier.weight(1f))
         }
 
         // Number Display Strip (WP8 pure flat display with oversized ExtraLight digits)
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(62.dp)
+                .height(displayH)
                 .padding(horizontal = 4.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -206,13 +233,13 @@ fun KeypadScreen(
         // Authentic WP8.1 Edge-to-Edge 3D Directional Tilt Keypad Grid
         Column(
             modifier = Modifier.fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(4.dp)
+            verticalArrangement = Arrangement.spacedBy(rowGap)
         ) {
             DIAL_PAD_ROWS.forEach { row ->
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(64.dp),
+                        .height(keyH),
                     horizontalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     row.forEach { key ->
@@ -247,40 +274,42 @@ fun KeypadScreen(
                                     .fillMaxSize()
                                     .padding(horizontal = 12.dp),
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.SpaceBetween
+                                horizontalArrangement = if (showSubLabels) Arrangement.SpaceBetween else Arrangement.Center
                             ) {
                                 Text(
                                     text = key.digit,
                                     color = colors.textPrimary,
-                                    fontSize = 31.sp,
+                                    fontSize = keyDigitSize,
                                     fontWeight = FontWeight.Light
                                 )
-                                Column(horizontalAlignment = Alignment.End) {
-                                    if (key.koreanSub.isNotEmpty()) {
-                                        Text(
-                                            text = key.koreanSub,
-                                            color = colors.textSecondary,
-                                            fontSize = 11.sp,
-                                            fontWeight = FontWeight.Medium,
-                                            lineHeight = 13.sp
-                                        )
-                                    }
-                                    if (key.latinSub.isNotEmpty()) {
-                                        if (key.digit == "1") {
-                                            MetroIcon(
-                                                type = MetroIconType.VOICEMAIL,
-                                                tint = colors.textMuted,
-                                                size = 14.dp,
-                                                strokeWidth = 1.8f
-                                            )
-                                        } else {
+                                if (showSubLabels) {
+                                    Column(horizontalAlignment = Alignment.End) {
+                                        if (key.koreanSub.isNotEmpty()) {
                                             Text(
-                                                text = key.latinSub,
-                                                color = colors.textMuted,
-                                                fontSize = 10.sp,
-                                                letterSpacing = 0.6.sp,
-                                                lineHeight = 12.sp
+                                                text = key.koreanSub,
+                                                color = colors.textSecondary,
+                                                fontSize = 11.sp,
+                                                fontWeight = FontWeight.Medium,
+                                                lineHeight = 13.sp
                                             )
+                                        }
+                                        if (key.latinSub.isNotEmpty()) {
+                                            if (key.digit == "1") {
+                                                MetroIcon(
+                                                    type = MetroIconType.VOICEMAIL,
+                                                    tint = colors.textMuted,
+                                                    size = 14.dp,
+                                                    strokeWidth = 1.8f
+                                                )
+                                            } else {
+                                                Text(
+                                                    text = key.latinSub,
+                                                    color = colors.textMuted,
+                                                    fontSize = 10.sp,
+                                                    letterSpacing = 0.6.sp,
+                                                    lineHeight = 12.sp
+                                                )
+                                            }
                                         }
                                     }
                                 }
@@ -297,7 +326,7 @@ fun KeypadScreen(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(54.dp),
+                .height(callBarH),
             horizontalArrangement = Arrangement.spacedBy(4.dp)
         ) {
             MetroTileSurface(
@@ -364,6 +393,7 @@ fun KeypadScreen(
         }
 
         Spacer(modifier = Modifier.height(8.dp))
+    }
     }
 }
 

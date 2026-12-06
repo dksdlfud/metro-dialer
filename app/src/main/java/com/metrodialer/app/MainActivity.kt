@@ -24,9 +24,12 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -39,12 +42,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.metrodialer.app.telecom.CallManager
 import com.metrodialer.app.telecom.InCallActivity
+import com.metrodialer.app.ui.adaptive.rememberAdaptiveSpec
 import com.metrodialer.app.ui.components.MetroAccentPickerOverlay
 import com.metrodialer.app.ui.components.MetroAppBarAction
 import com.metrodialer.app.ui.components.MetroAppBarMenuItem
@@ -58,6 +64,7 @@ import com.metrodialer.app.ui.screens.KeypadScreen
 import com.metrodialer.app.ui.screens.RecentsScreen
 import com.metrodialer.app.ui.screens.SpeedDialScreen
 import com.metrodialer.app.ui.theme.LocalMetroColors
+import com.metrodialer.app.ui.theme.MetroSpec
 import com.metrodialer.app.ui.theme.MetroTheme
 import com.metrodialer.app.ui.theme.MetroThemeMode
 import com.metrodialer.app.util.DtmfTonePlayer
@@ -143,7 +150,18 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-private val PIVOT_TABS = listOf("키패드", "최근 통화", "연락처", "단축번호")
+/** Compact phones and foldable cover screens: 4-tab infinite ring pivot. */
+private val SINGLE_TABS = listOf("키패드", "최근 통화", "연락처", "단축번호")
+
+/** Foldable inner displays: keypad is a fixed left pane, these 3 tabs live in the right pane. */
+private val SPLIT_TABS = listOf("최근 통화", "연락처", "단축번호")
+
+private class DialerActions(
+    val requestPermissions: () -> Unit,
+    val startCall: (String) -> Unit,
+    val openSms: (String) -> Unit,
+    val openAddContact: (String) -> Unit
+)
 
 @Composable
 private fun MetroDialerRoot(
@@ -156,12 +174,31 @@ private fun MetroDialerRoot(
 ) {
     val context = LocalContext.current
     val colors = LocalMetroColors.current
+    val spec = rememberAdaptiveSpec()
+    val twoPane = spec.twoPane
 
-    val pivotState = rememberMetroPivotState(pageCount = PIVOT_TABS.size, initialPage = 0)
+    val singleState = rememberMetroPivotState(pageCount = SINGLE_TABS.size, initialPage = 0)
+    val splitState = rememberMetroPivotState(pageCount = SPLIT_TABS.size, initialPage = 0)
+    val pivotState = if (twoPane) splitState else singleState
+    val contactsPage = if (twoPane) 1 else 2
+
     var appBarExpanded by remember { mutableStateOf(false) }
     var showAccentPicker by remember { mutableStateOf(false) }
     var contactsSearchVisible by remember { mutableStateOf(false) }
     var isDefaultDialer by remember { mutableStateOf(CallManager.isDefaultDialer(context)) }
+
+    // Keep the user on the same list page while the device is folded / unfolded.
+    var wasTwoPane by remember { mutableStateOf(twoPane) }
+    LaunchedEffect(twoPane) {
+        if (twoPane != wasTwoPane) {
+            if (twoPane) {
+                splitState.jumpTo((singleState.currentPage - 1).coerceAtLeast(0))
+            } else {
+                singleState.jumpTo(splitState.currentPage + 1)
+            }
+            wasTwoPane = twoPane
+        }
+    }
 
     val permissionsLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestMultiplePermissions()
@@ -241,7 +278,14 @@ private fun MetroDialerRoot(
         }
     }
 
-    LaunchedEffect(pivotState.currentPage) {
+    val actions = DialerActions(
+        requestPermissions = requestDialerPermissions,
+        startCall = startCall,
+        openSms = openSms,
+        openAddContact = openAddContact
+    )
+
+    LaunchedEffect(pivotState.currentPage, twoPane) {
         appBarExpanded = false
     }
 
@@ -275,138 +319,175 @@ private fun MetroDialerRoot(
                 }
             }
 
-            MetroRingPivot(
-                appTitle = "전화",
-                tabs = PIVOT_TABS,
-                state = pivotState,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .weight(1f),
-                trailingBadge = {
-                    if (isDefaultDialer) {
-                        Text(
-                            text = "기본 전화",
-                            color = colors.accent,
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Bold
-                        )
-                    }
-                }
-            ) { page ->
-                when (page) {
-                    0 -> KeypadScreen(
-                        dialedNumber = uiState.dialedNumber,
-                        t9Matches = uiState.t9Matches,
-                        lastDialedNumber = uiState.lastDialedNumber,
-                        onDigitPressed = { digit ->
-                            digit.firstOrNull()?.let { dtmfTonePlayer.playDigit(it) }
-                            viewModel.appendDigit(digit)
-                        },
-                        onBackspace = { viewModel.backspace() },
-                        onClearAll = { viewModel.clearDialedNumber() },
-                        onCallClick = {
-                            if (uiState.dialedNumber.isNotEmpty()) {
-                                startCall(uiState.dialedNumber)
-                            } else if (!uiState.lastDialedNumber.isNullOrEmpty()) {
-                                viewModel.setDialedNumber(uiState.lastDialedNumber)
-                            }
-                        },
-                        onQuickCallContact = { contact ->
-                            startCall(contact.phoneNumber)
-                        },
-                        onSelectMatch = { contact ->
-                            viewModel.setDialedNumber(contact.phoneNumber)
-                        },
-                        onAddContact = { num -> openAddContact(num) },
-                        onSpeedDialOneLongPress = {
-                            val slot1 = uiState.speedDialSlots.firstOrNull { it.slotNumber == 1 }?.contact
-                            if (slot1 != null) {
-                                startCall(slot1.phoneNumber)
-                            } else {
-                                Toast.makeText(context, "단축번호 1번이 지정되어 있지 않습니다.", Toast.LENGTH_SHORT).show()
-                            }
-                        }
-                    )
-
-                    1 -> RecentsScreen(
-                        callLogs = uiState.callLogs,
-                        permissionGranted = uiState.callLogsPermissionGranted,
-                        visitTrigger = pivotState.pageVisitCounter,
-                        onRequestPermissions = requestDialerPermissions,
-                        onCallNumber = { number, _ -> startCall(number) },
-                        onSendSms = openSms,
-                        onEditInKeypad = { number ->
-                            viewModel.setDialedNumber(number)
-                            pivotState.flyToPage(0)
-                        },
-                        onAddContact = openAddContact
-                    )
-
-                    2 -> ContactsScreen(
-                        contacts = uiState.contacts,
-                        permissionGranted = uiState.contactsPermissionGranted,
-                        searchVisible = contactsSearchVisible,
-                        visitTrigger = pivotState.pageVisitCounter,
-                        onRequestPermissions = requestDialerPermissions,
-                        onCallContact = { contact -> startCall(contact.phoneNumber) },
-                        onSendSms = openSms,
-                        onEditInKeypad = { number ->
-                            viewModel.setDialedNumber(number)
-                            pivotState.flyToPage(0)
-                        },
-                        onPinToSpeedDial = { contact ->
-                            val slot = viewModel.pinContactToFirstEmptySlot(contact)
-                            Toast.makeText(
-                                context,
-                                "${contact.name}님을 단축번호 ${slot}번에 등록했습니다.",
-                                Toast.LENGTH_SHORT
-                            ).show()
-                        }
-                    )
-
-                    3 -> SpeedDialScreen(
-                        slots = uiState.speedDialSlots,
-                        contacts = uiState.contacts,
-                        callLogs = uiState.callLogs,
-                        visitTrigger = pivotState.pageVisitCounter,
-                        onCallContact = { contact -> startCall(contact.phoneNumber) },
-                        onAssignSlot = { slot, contact -> viewModel.assignSpeedDial(slot, contact) }
+            val defaultBadge: @Composable () -> Unit = {
+                if (isDefaultDialer) {
+                    Text(
+                        text = "기본 전화",
+                        color = colors.accent,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold
                     )
                 }
             }
 
-            Box(modifier = Modifier.fillMaxWidth()) {
-                val barActions = listOf(
-                    MetroAppBarAction(
-                        icon = MetroIconType.DIALPAD,
-                        label = "키패드",
-                        active = pivotState.currentPage == 0,
-                        onClick = { pivotState.flyToPage(0) }
-                    ),
-                    MetroAppBarAction(
-                        icon = MetroIconType.SEARCH,
-                        label = "검색",
-                        active = pivotState.currentPage == 2 && contactsSearchVisible,
-                        onClick = {
-                            if (pivotState.currentPage != 2) {
-                                contactsSearchVisible = true
-                                pivotState.flyToPage(2)
-                            } else {
-                                contactsSearchVisible = !contactsSearchVisible
-                            }
-                        }
-                    ),
-                    MetroAppBarAction(
-                        icon = MetroIconType.PERSON_ADD,
-                        label = "새 연락처",
-                        onClick = { openAddContact(uiState.dialedNumber) }
-                    ),
-                    MetroAppBarAction(
-                        icon = MetroIconType.PALETTE,
-                        label = "테마",
-                        onClick = { showAccentPicker = true }
+            if (twoPane) {
+                // Foldable inner display: fixed keypad pane | list pivot pane
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(1f)
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .weight(spec.keypadPaneWeight)
+                            .fillMaxHeight()
+                    ) {
+                        KeypadPaneHeader()
+                        KeypadPage(
+                            modifier = Modifier.weight(1f),
+                            uiState = uiState,
+                            viewModel = viewModel,
+                            dtmfTonePlayer = dtmfTonePlayer,
+                            actions = actions
+                        )
+                    }
+
+                    Box(
+                        modifier = Modifier
+                            .width(1.dp)
+                            .fillMaxHeight()
+                            .background(colors.divider)
                     )
-                )
+
+                    MetroRingPivot(
+                        appTitle = " ",
+                        tabs = SPLIT_TABS,
+                        state = splitState,
+                        modifier = Modifier
+                            .weight(1f - spec.keypadPaneWeight)
+                            .fillMaxHeight(),
+                        trailingBadge = defaultBadge
+                    ) { page ->
+                        when (page) {
+                            0 -> RecentsPage(
+                                uiState = uiState,
+                                visitTrigger = splitState.pageVisitCounter,
+                                actions = actions,
+                                onEditInKeypad = { number -> viewModel.setDialedNumber(number) }
+                            )
+
+                            1 -> ContactsPage(
+                                uiState = uiState,
+                                visitTrigger = splitState.pageVisitCounter,
+                                searchVisible = contactsSearchVisible,
+                                viewModel = viewModel,
+                                actions = actions,
+                                onEditInKeypad = { number -> viewModel.setDialedNumber(number) }
+                            )
+
+                            2 -> SpeedDialPage(
+                                uiState = uiState,
+                                visitTrigger = splitState.pageVisitCounter,
+                                viewModel = viewModel,
+                                actions = actions
+                            )
+                        }
+                    }
+                }
+            } else {
+                MetroRingPivot(
+                    appTitle = "전화",
+                    tabs = SINGLE_TABS,
+                    state = singleState,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(1f),
+                    trailingBadge = defaultBadge
+                ) { page ->
+                    when (page) {
+                        0 -> KeypadPage(
+                            modifier = Modifier,
+                            uiState = uiState,
+                            viewModel = viewModel,
+                            dtmfTonePlayer = dtmfTonePlayer,
+                            actions = actions
+                        )
+
+                        1 -> RecentsPage(
+                            uiState = uiState,
+                            visitTrigger = singleState.pageVisitCounter,
+                            actions = actions,
+                            onEditInKeypad = { number ->
+                                viewModel.setDialedNumber(number)
+                                singleState.flyToPage(0)
+                            }
+                        )
+
+                        2 -> ContactsPage(
+                            uiState = uiState,
+                            visitTrigger = singleState.pageVisitCounter,
+                            searchVisible = contactsSearchVisible,
+                            viewModel = viewModel,
+                            actions = actions,
+                            onEditInKeypad = { number ->
+                                viewModel.setDialedNumber(number)
+                                singleState.flyToPage(0)
+                            }
+                        )
+
+                        3 -> SpeedDialPage(
+                            uiState = uiState,
+                            visitTrigger = singleState.pageVisitCounter,
+                            viewModel = viewModel,
+                            actions = actions
+                        )
+                    }
+                }
+            }
+
+            Box(modifier = Modifier.fillMaxWidth()) {
+                val barActions = buildList {
+                    // The keypad is always on screen in two-pane mode, so no keypad shortcut is needed.
+                    if (!twoPane) {
+                        add(
+                            MetroAppBarAction(
+                                icon = MetroIconType.DIALPAD,
+                                label = "키패드",
+                                active = pivotState.currentPage == 0,
+                                onClick = { pivotState.flyToPage(0) }
+                            )
+                        )
+                    }
+                    add(
+                        MetroAppBarAction(
+                            icon = MetroIconType.SEARCH,
+                            label = "검색",
+                            active = pivotState.currentPage == contactsPage && contactsSearchVisible,
+                            onClick = {
+                                if (pivotState.currentPage != contactsPage) {
+                                    contactsSearchVisible = true
+                                    pivotState.flyToPage(contactsPage)
+                                } else {
+                                    contactsSearchVisible = !contactsSearchVisible
+                                }
+                            }
+                        )
+                    )
+                    add(
+                        MetroAppBarAction(
+                            icon = MetroIconType.PERSON_ADD,
+                            label = "새 연락처",
+                            onClick = { openAddContact(uiState.dialedNumber) }
+                        )
+                    )
+                    add(
+                        MetroAppBarAction(
+                            icon = MetroIconType.PALETTE,
+                            label = "테마",
+                            onClick = { showAccentPicker = true }
+                        )
+                    )
+                }
 
                 val barMenuItems = listOf(
                     MetroAppBarMenuItem(
@@ -464,4 +545,149 @@ private fun MetroDialerRoot(
             )
         }
     }
+}
+
+/**
+ * Left-pane title block. Mirrors the exact metrics of the pivot header (12sp tracked app title +
+ * 46sp ExtraLight tab title) so both panes share the same baseline on foldable screens.
+ */
+@Composable
+private fun KeypadPaneHeader() {
+    val colors = LocalMetroColors.current
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .statusBarsPadding()
+            .padding(top = 10.dp, bottom = 2.dp)
+    ) {
+        Text(
+            text = "전화".uppercase(),
+            color = colors.textPrimary,
+            fontSize = 12.sp,
+            fontWeight = FontWeight.Bold,
+            letterSpacing = 1.6.sp,
+            modifier = Modifier.padding(horizontal = MetroSpec.PAGE_PAD)
+        )
+        Spacer(modifier = Modifier.height(2.dp))
+        Text(
+            text = "키패드",
+            color = colors.textPrimary,
+            style = TextStyle(
+                fontFamily = FontFamily.SansSerif,
+                fontWeight = FontWeight.ExtraLight,
+                fontSize = 46.sp,
+                letterSpacing = (-1.1).sp
+            ),
+            modifier = Modifier
+                .padding(horizontal = MetroSpec.PAGE_PAD)
+                .padding(bottom = 4.dp)
+        )
+    }
+}
+
+@Composable
+private fun KeypadPage(
+    modifier: Modifier,
+    uiState: DialerUiState,
+    viewModel: DialerViewModel,
+    dtmfTonePlayer: DtmfTonePlayer,
+    actions: DialerActions
+) {
+    val context = LocalContext.current
+    KeypadScreen(
+        modifier = modifier,
+        dialedNumber = uiState.dialedNumber,
+        t9Matches = uiState.t9Matches,
+        lastDialedNumber = uiState.lastDialedNumber,
+        onDigitPressed = { digit ->
+            digit.firstOrNull()?.let { dtmfTonePlayer.playDigit(it) }
+            viewModel.appendDigit(digit)
+        },
+        onBackspace = { viewModel.backspace() },
+        onClearAll = { viewModel.clearDialedNumber() },
+        onCallClick = {
+            if (uiState.dialedNumber.isNotEmpty()) {
+                actions.startCall(uiState.dialedNumber)
+            } else if (!uiState.lastDialedNumber.isNullOrEmpty()) {
+                viewModel.setDialedNumber(uiState.lastDialedNumber)
+            }
+        },
+        onQuickCallContact = { contact -> actions.startCall(contact.phoneNumber) },
+        onSelectMatch = { contact -> viewModel.setDialedNumber(contact.phoneNumber) },
+        onAddContact = { num -> actions.openAddContact(num) },
+        onSpeedDialOneLongPress = {
+            val slot1 = uiState.speedDialSlots.firstOrNull { it.slotNumber == 1 }?.contact
+            if (slot1 != null) {
+                actions.startCall(slot1.phoneNumber)
+            } else {
+                Toast.makeText(context, "단축번호 1번이 지정되어 있지 않습니다.", Toast.LENGTH_SHORT).show()
+            }
+        }
+    )
+}
+
+@Composable
+private fun RecentsPage(
+    uiState: DialerUiState,
+    visitTrigger: Int,
+    actions: DialerActions,
+    onEditInKeypad: (String) -> Unit
+) {
+    RecentsScreen(
+        callLogs = uiState.callLogs,
+        permissionGranted = uiState.callLogsPermissionGranted,
+        visitTrigger = visitTrigger,
+        onRequestPermissions = actions.requestPermissions,
+        onCallNumber = { number, _ -> actions.startCall(number) },
+        onSendSms = actions.openSms,
+        onEditInKeypad = onEditInKeypad,
+        onAddContact = actions.openAddContact
+    )
+}
+
+@Composable
+private fun ContactsPage(
+    uiState: DialerUiState,
+    visitTrigger: Int,
+    searchVisible: Boolean,
+    viewModel: DialerViewModel,
+    actions: DialerActions,
+    onEditInKeypad: (String) -> Unit
+) {
+    val context = LocalContext.current
+    ContactsScreen(
+        contacts = uiState.contacts,
+        permissionGranted = uiState.contactsPermissionGranted,
+        searchVisible = searchVisible,
+        visitTrigger = visitTrigger,
+        onRequestPermissions = actions.requestPermissions,
+        onCallContact = { contact -> actions.startCall(contact.phoneNumber) },
+        onSendSms = actions.openSms,
+        onEditInKeypad = onEditInKeypad,
+        onPinToSpeedDial = { contact ->
+            val slot = viewModel.pinContactToFirstEmptySlot(contact)
+            Toast.makeText(
+                context,
+                "${contact.name}님을 단축번호 ${slot}번에 등록했습니다.",
+                Toast.LENGTH_SHORT
+            ).show()
+        }
+    )
+}
+
+@Composable
+private fun SpeedDialPage(
+    uiState: DialerUiState,
+    visitTrigger: Int,
+    viewModel: DialerViewModel,
+    actions: DialerActions
+) {
+    SpeedDialScreen(
+        slots = uiState.speedDialSlots,
+        contacts = uiState.contacts,
+        callLogs = uiState.callLogs,
+        visitTrigger = visitTrigger,
+        onCallContact = { contact -> actions.startCall(contact.phoneNumber) },
+        onAssignSlot = { slot, contact -> viewModel.assignSpeedDial(slot, contact) }
+    )
 }

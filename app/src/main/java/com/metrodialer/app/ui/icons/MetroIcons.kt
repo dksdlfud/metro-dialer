@@ -18,8 +18,6 @@ import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.metrodialer.app.ui.theme.DesignStyle
-import com.metrodialer.app.ui.theme.LocalDesignStyle
 import kotlin.math.cos
 import kotlin.math.sin
 
@@ -54,9 +52,7 @@ enum class MetroIconType {
     CLOSE,
     CHECK,
     TRASH,
-    ADD,
-    CLOCK,
-    MORE_VERT
+    ADD
 }
 
 @Composable
@@ -67,27 +63,21 @@ fun MetroIcon(
     size: Dp = 22.dp,
     strokeWidth: Float = 2.0f
 ) {
-    val isHarmony = LocalDesignStyle.current == DesignStyle.HARMONY
     Canvas(modifier = modifier.size(size)) {
         val s = this.size.minDimension / 24f
         scale(scaleX = s, scaleY = s, pivot = Offset.Zero) {
             val stroke = Stroke(
                 width = strokeWidth,
-                cap = if (isHarmony) StrokeCap.Round else StrokeCap.Butt,
-                join = if (isHarmony) StrokeJoin.Round else StrokeJoin.Miter,
+                cap = StrokeCap.Butt,
+                join = StrokeJoin.Miter,
                 miter = 4f
             )
-            drawMetroGlyph(type, tint, stroke, isHarmony)
+            drawMetroGlyph(type, tint, stroke)
         }
     }
 }
 
-private fun DrawScope.drawMetroGlyph(
-    type: MetroIconType,
-    color: Color,
-    stroke: Stroke,
-    isHarmony: Boolean
-) {
+private fun DrawScope.drawMetroGlyph(type: MetroIconType, color: Color, stroke: Stroke) {
     when (type) {
         MetroIconType.PHONE -> {
             // Crisp WP8 solid handset silhouette
@@ -125,26 +115,16 @@ private fun DrawScope.drawMetroGlyph(
         }
 
         MetroIconType.DIALPAD -> {
-            // Sharp square WP8 keypad dots vs soft circular HarmonyOS keypad dots
+            // Sharp 3x3 + 0 square WP8 keypad dots
             val d = 3.1f
             val xs = floatArrayOf(4.2f, 10.45f, 16.7f)
             val ys = floatArrayOf(3.0f, 8.5f, 14.0f)
-            if (isHarmony) {
-                val r = 1.85f
-                for (y in ys) {
-                    for (x in xs) {
-                        drawCircle(color, radius = r, center = Offset(x + d / 2f, y + d / 2f))
-                    }
+            for (y in ys) {
+                for (x in xs) {
+                    drawRect(color, topLeft = Offset(x, y), size = Size(d, d))
                 }
-                drawCircle(color, radius = r, center = Offset(10.45f + d / 2f, 19.3f + d / 2f))
-            } else {
-                for (y in ys) {
-                    for (x in xs) {
-                        drawRect(color, topLeft = Offset(x, y), size = Size(d, d))
-                    }
-                }
-                drawRect(color, topLeft = Offset(10.45f, 19.3f), size = Size(d, d))
             }
+            drawRect(color, topLeft = Offset(10.45f, 19.3f), size = Size(d, d))
         }
 
         MetroIconType.BACKSPACE -> {
@@ -412,21 +392,8 @@ private fun DrawScope.drawMetroGlyph(
         }
 
         MetroIconType.ADD -> {
-            drawLine(color, Offset(12f, 4.5f), Offset(12f, 19.5f), strokeWidth = stroke.width, cap = stroke.cap)
-            drawLine(color, Offset(4.5f, 12f), Offset(19.5f, 12f), strokeWidth = stroke.width, cap = stroke.cap)
-        }
-
-        MetroIconType.CLOCK -> {
-            drawCircle(color, radius = 8.6f, center = Offset(12f, 12f), style = stroke)
-            drawLine(color, Offset(12f, 7.2f), Offset(12f, 12.2f), strokeWidth = stroke.width, cap = stroke.cap)
-            drawLine(color, Offset(12f, 12.2f), Offset(15.6f, 14.6f), strokeWidth = stroke.width, cap = stroke.cap)
-        }
-
-        MetroIconType.MORE_VERT -> {
-            val r = 1.65f
-            drawCircle(color, radius = r, center = Offset(12f, 5.5f))
-            drawCircle(color, radius = r, center = Offset(12f, 12f))
-            drawCircle(color, radius = r, center = Offset(12f, 18.5f))
+            drawLine(color, Offset(12f, 4.5f), Offset(12f, 19.5f), strokeWidth = stroke.width)
+            drawLine(color, Offset(4.5f, 12f), Offset(19.5f, 12f), strokeWidth = stroke.width)
         }
     }
 }

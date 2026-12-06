@@ -132,66 +132,6 @@ enum class MetroThemeMode(val displayName: String) {
     }
 }
 
-enum class DesignStyle(val displayName: String, val badgeLabel: String) {
-    METRO("Windows Phone", "WP 8.1"),
-    HARMONY("HarmonyOS", "HarmonyOS");
-
-    companion object {
-        fun fromName(name: String?): DesignStyle =
-            entries.firstOrNull { it.name == name } ?: METRO
-    }
-}
-
-val LocalDesignStyle = staticCompositionLocalOf { DesignStyle.METRO }
-
-/**
- * Authentic HarmonyOS 4 / NEXT Design System color tokens.
- */
-object HarmonySpec {
-    val BRAND_BLUE_LIGHT = Color(0xFF0A59F7)
-    val BRAND_BLUE_DARK = Color(0xFF317AF7)
-    val CALL_GREEN = Color(0xFF64BB5C)
-    val CALL_GREEN_PRESSED = Color(0xFF4EA247)
-    val END_CALL_RED = Color(0xFFE84026)
-    val END_CALL_RED_PRESSED = Color(0xFFC53019)
-
-    val LIGHT_BG = Color(0xFFF1F3F5)
-    val LIGHT_CARD = Color(0xFFFFFFFF)
-    val LIGHT_ELEVATED = Color(0xFFE6E8EC)
-    val LIGHT_DIVIDER = Color(0x14000000)
-    val LIGHT_TEXT_PRIMARY = Color(0xFF182431)
-    val LIGHT_TEXT_SECONDARY = Color(0xFF66707C)
-    val LIGHT_TEXT_MUTED = Color(0xFF99A2AD)
-
-    val DARK_BG = Color(0xFF000000)
-    val DARK_CARD = Color(0xFF1C1C1E)
-    val DARK_ELEVATED = Color(0xFF2B2B2F)
-    val DARK_DIVIDER = Color(0x18FFFFFF)
-    val DARK_TEXT_PRIMARY = Color(0xFFEAECEF)
-    val DARK_TEXT_SECONDARY = Color(0xFF9A9FA8)
-    val DARK_TEXT_MUTED = Color(0xFF686D76)
-
-    val CARD_RADIUS = 22.dp
-    val BUTTON_RADIUS = 20.dp
-    val PAGE_PAD = 16.dp
-
-    val AVATAR_PALETTE = listOf(
-        Color(0xFF0A59F7),
-        Color(0xFF46B1E3),
-        Color(0xFF64BB5C),
-        Color(0xFFF9A01E),
-        Color(0xFFE84026),
-        Color(0xFF8A63D2),
-        Color(0xFF00A8A3),
-        Color(0xFFEB6B97)
-    )
-
-    fun avatarColorFor(seed: String): Color {
-        val idx = (seed.hashCode() and 0x7FFFFFFF) % AVATAR_PALETTE.size
-        return AVATAR_PALETTE[idx]
-    }
-}
-
 @Immutable
 data class MetroColors(
     val isDark: Boolean = true,
@@ -312,130 +252,53 @@ val MetroShapes = Shapes(
     extraLarge = RoundedCornerShape(0.dp)
 )
 
-/**
- * Smooth rounded geometry for HarmonyOS style.
- */
-val HarmonyShapes = Shapes(
-    extraSmall = RoundedCornerShape(10.dp),
-    small = RoundedCornerShape(14.dp),
-    medium = RoundedCornerShape(20.dp),
-    large = RoundedCornerShape(24.dp),
-    extraLarge = RoundedCornerShape(28.dp)
-)
-
 @Composable
 fun MetroTheme(
     accent: MetroAccent = MetroAccent.COBALT,
     themeMode: MetroThemeMode = MetroThemeMode.DARK,
-    designStyle: DesignStyle = DesignStyle.METRO,
     content: @Composable () -> Unit
 ) {
     val isDark = themeMode == MetroThemeMode.DARK
-    val isHarmony = designStyle == DesignStyle.HARMONY
-
-    val metroColors = when {
-        isHarmony && isDark -> {
-            val hAccent = if (accent == MetroAccent.COBALT) HarmonySpec.BRAND_BLUE_DARK else accent.color
-            MetroColors(
-                isDark = true,
-                background = HarmonySpec.DARK_BG,
-                foreground = HarmonySpec.DARK_TEXT_PRIMARY,
-                chrome = HarmonySpec.DARK_CARD,
-                surface = HarmonySpec.DARK_CARD,
-                surfaceElevated = HarmonySpec.DARK_ELEVATED,
-                divider = HarmonySpec.DARK_DIVIDER,
-                textPrimary = HarmonySpec.DARK_TEXT_PRIMARY,
-                textSecondary = HarmonySpec.DARK_TEXT_SECONDARY,
-                textMuted = HarmonySpec.DARK_TEXT_MUTED,
-                pivotUnselected = HarmonySpec.DARK_TEXT_MUTED,
-                accent = hAccent,
-                accentDark = Color(
-                    red = (hAccent.red * 0.78f).coerceIn(0f, 1f),
-                    green = (hAccent.green * 0.78f).coerceIn(0f, 1f),
-                    blue = (hAccent.blue * 0.78f).coerceIn(0f, 1f),
-                    alpha = 1f
-                ),
-                onAccent = Color.White,
-                callGreen = HarmonySpec.CALL_GREEN,
-                endCallRed = HarmonySpec.END_CALL_RED,
-                missedRed = HarmonySpec.END_CALL_RED,
-                textBoxIdleBg = HarmonySpec.DARK_CARD,
-                textBoxFocusBg = HarmonySpec.DARK_ELEVATED,
-                textBoxInk = HarmonySpec.DARK_TEXT_PRIMARY
-            )
-        }
-        isHarmony && !isDark -> {
-            val hAccent = if (accent == MetroAccent.COBALT) HarmonySpec.BRAND_BLUE_LIGHT else accent.color
-            MetroColors(
-                isDark = false,
-                background = HarmonySpec.LIGHT_BG,
-                foreground = HarmonySpec.LIGHT_TEXT_PRIMARY,
-                chrome = HarmonySpec.LIGHT_CARD,
-                surface = HarmonySpec.LIGHT_CARD,
-                surfaceElevated = HarmonySpec.LIGHT_ELEVATED,
-                divider = HarmonySpec.LIGHT_DIVIDER,
-                textPrimary = HarmonySpec.LIGHT_TEXT_PRIMARY,
-                textSecondary = HarmonySpec.LIGHT_TEXT_SECONDARY,
-                textMuted = HarmonySpec.LIGHT_TEXT_MUTED,
-                pivotUnselected = HarmonySpec.LIGHT_TEXT_MUTED,
-                accent = hAccent,
-                accentDark = Color(
-                    red = (hAccent.red * 0.80f).coerceIn(0f, 1f),
-                    green = (hAccent.green * 0.80f).coerceIn(0f, 1f),
-                    blue = (hAccent.blue * 0.80f).coerceIn(0f, 1f),
-                    alpha = 1f
-                ),
-                onAccent = if (hAccent.luminance() > 0.72f) Color(0xFF182431) else Color.White,
-                callGreen = HarmonySpec.CALL_GREEN,
-                endCallRed = HarmonySpec.END_CALL_RED,
-                missedRed = HarmonySpec.END_CALL_RED,
-                textBoxIdleBg = HarmonySpec.LIGHT_CARD,
-                textBoxFocusBg = HarmonySpec.LIGHT_CARD,
-                textBoxInk = HarmonySpec.LIGHT_TEXT_PRIMARY
-            )
-        }
-        isDark -> {
-            MetroColors(
-                isDark = true,
-                background = MetroSpec.DARK_BG,
-                foreground = MetroSpec.DARK_FG,
-                chrome = MetroSpec.DARK_CHROME,
-                surface = Color(0xFF1A1A1A),
-                surfaceElevated = MetroSpec.DARK_SURFACE_ELEVATED,
-                divider = MetroSpec.DARK_DIVIDER,
-                textPrimary = MetroSpec.DARK_FG,
-                textSecondary = MetroSpec.SUBTLE,
-                textMuted = MetroSpec.DARK_DISABLED,
-                pivotUnselected = MetroSpec.DARK_UNSELECTED_PIVOT,
-                accent = accent.color,
-                accentDark = accent.darkShade,
-                onAccent = accent.onAccent,
-                textBoxIdleBg = Color(0xFFBFBFBF),
-                textBoxFocusBg = Color(0xFFFFFFFF),
-                textBoxInk = Color(0xFF000000)
-            )
-        }
-        else -> {
-            MetroColors(
-                isDark = false,
-                background = MetroSpec.LIGHT_BG,
-                foreground = MetroSpec.LIGHT_FG,
-                chrome = MetroSpec.LIGHT_CHROME,
-                surface = Color(0xFFEAEAEA),
-                surfaceElevated = MetroSpec.LIGHT_SURFACE_ELEVATED,
-                divider = MetroSpec.LIGHT_DIVIDER,
-                textPrimary = MetroSpec.LIGHT_FG,
-                textSecondary = Color(0xFF6E6E6E),
-                textMuted = MetroSpec.LIGHT_DISABLED,
-                pivotUnselected = MetroSpec.LIGHT_UNSELECTED_PIVOT,
-                accent = accent.color,
-                accentDark = accent.darkShade,
-                onAccent = if (accent.color.luminance() > 0.72f) Color(0xFF1D1E21) else Color.White,
-                textBoxIdleBg = Color(0xFFD9D9D9),
-                textBoxFocusBg = Color(0xFFFFFFFF),
-                textBoxInk = Color(0xDE000000)
-            )
-        }
+    val metroColors = if (isDark) {
+        MetroColors(
+            isDark = true,
+            background = MetroSpec.DARK_BG,
+            foreground = MetroSpec.DARK_FG,
+            chrome = MetroSpec.DARK_CHROME,
+            surface = Color(0xFF1A1A1A),
+            surfaceElevated = MetroSpec.DARK_SURFACE_ELEVATED,
+            divider = MetroSpec.DARK_DIVIDER,
+            textPrimary = MetroSpec.DARK_FG,
+            textSecondary = MetroSpec.SUBTLE,
+            textMuted = MetroSpec.DARK_DISABLED,
+            pivotUnselected = MetroSpec.DARK_UNSELECTED_PIVOT,
+            accent = accent.color,
+            accentDark = accent.darkShade,
+            onAccent = accent.onAccent,
+            textBoxIdleBg = Color(0xFFBFBFBF),
+            textBoxFocusBg = Color(0xFFFFFFFF),
+            textBoxInk = Color(0xFF000000)
+        )
+    } else {
+        MetroColors(
+            isDark = false,
+            background = MetroSpec.LIGHT_BG,
+            foreground = MetroSpec.LIGHT_FG,
+            chrome = MetroSpec.LIGHT_CHROME,
+            surface = Color(0xFFEAEAEA),
+            surfaceElevated = MetroSpec.LIGHT_SURFACE_ELEVATED,
+            divider = MetroSpec.LIGHT_DIVIDER,
+            textPrimary = MetroSpec.LIGHT_FG,
+            textSecondary = Color(0xFF6E6E6E),
+            textMuted = MetroSpec.LIGHT_DISABLED,
+            pivotUnselected = MetroSpec.LIGHT_UNSELECTED_PIVOT,
+            accent = accent.color,
+            accentDark = accent.darkShade,
+            onAccent = if (accent.color.luminance() > 0.72f) Color(0xFF1D1E21) else Color.White,
+            textBoxIdleBg = Color(0xFFD9D9D9),
+            textBoxFocusBg = Color(0xFFFFFFFF),
+            textBoxInk = Color(0xDE000000)
+        )
     }
 
     val colorScheme = if (isDark) {
@@ -470,14 +333,11 @@ fun MetroTheme(
         )
     }
 
-    CompositionLocalProvider(
-        LocalMetroColors provides metroColors,
-        LocalDesignStyle provides designStyle
-    ) {
+    CompositionLocalProvider(LocalMetroColors provides metroColors) {
         MaterialTheme(
             colorScheme = colorScheme,
             typography = MetroTypography,
-            shapes = if (isHarmony) HarmonyShapes else MetroShapes,
+            shapes = MetroShapes,
             content = content
         )
     }

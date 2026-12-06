@@ -58,7 +58,6 @@ import com.metrodialer.app.ui.icons.MetroIconType
 import com.metrodialer.app.ui.motion.Metro3DTiltBox
 import com.metrodialer.app.ui.motion.metroSwivelIn
 import com.metrodialer.app.ui.motion.metroTurnstileFeather
-import com.metrodialer.app.ui.theme.DesignStyle
 import com.metrodialer.app.ui.theme.LocalMetroColors
 import com.metrodialer.app.ui.theme.MetroAccent
 import com.metrodialer.app.ui.theme.MetroSpec
@@ -415,10 +414,8 @@ fun MetroApplicationBar(
  */
 @Composable
 fun MetroAccentPickerOverlay(
-    currentStyle: DesignStyle,
     currentAccent: MetroAccent,
     currentThemeMode: MetroThemeMode,
-    onSelectStyle: (DesignStyle) -> Unit,
     onSelectAccent: (MetroAccent) -> Unit,
     onSelectThemeMode: (MetroThemeMode) -> Unit,
     onDismiss: () -> Unit
@@ -472,40 +469,6 @@ fun MetroAccentPickerOverlay(
         )
 
         Spacer(modifier = Modifier.height(10.dp))
-
-        // Design Style Switcher (Windows Phone 8.1 vs HarmonyOS)
-        Text(
-            text = "디자인 스타일",
-            color = colors.textSecondary,
-            fontSize = 13.sp
-        )
-        Spacer(modifier = Modifier.height(6.dp))
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            DesignStyle.entries.forEach { style ->
-                val selected = style == currentStyle
-                Metro3DTiltBox(
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(48.dp),
-                    backgroundColor = if (selected) colors.accent else colors.surface,
-                    pressedColor = colors.accentDark,
-                    borderColor = if (selected) colors.foreground else colors.divider,
-                    onClick = { onSelectStyle(style) }
-                ) {
-                    Text(
-                        text = style.displayName,
-                        color = if (selected) colors.onAccent else colors.textPrimary,
-                        fontSize = 15.sp,
-                        fontWeight = FontWeight.Medium
-                    )
-                }
-            }
-        }
-
-        Spacer(modifier = Modifier.height(12.dp))
 
         // Dark / Light Background Mode Selector
         Text(

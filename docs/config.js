@@ -4,13 +4,13 @@
  */
 window.METRO_CONFIG = {
   appName: "메트로 전화",
-  version: "1.0.0",
-  apkSize: "1.14 MB",
+  version: "1.1.0",
+  apkSize: "1.15 MB",
   minAndroid: "Android 6.0 이상",
   releaseDate: "2026-12-06",
 
   githubRepoUrl: "https://github.com/dksdlfud/metro-dialer",
-  apkDownloadUrl: "https://github.com/dksdlfud/metro-dialer/releases/latest/download/MetroDialer-v1.0.0.apk",
+  apkDownloadUrl: "https://github.com/dksdlfud/metro-dialer/releases/latest/download/MetroDialer-v1.1.0.apk",
   releaseNotesUrl: "https://github.com/dksdlfud/metro-dialer/releases/latest",
   naverCafeUrl: ""
 };

@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -31,17 +32,24 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.metrodialer.app.ui.components.MetroTileSurface
+import com.metrodialer.app.ui.harmony.HarmonyAvatarCircle
+import com.metrodialer.app.ui.harmony.HarmonySpringSurface
 import com.metrodialer.app.ui.icons.MetroIcon
 import com.metrodialer.app.ui.icons.MetroIconType
 import com.metrodialer.app.ui.motion.MetroProgressDots
 import com.metrodialer.app.ui.motion.metroSwivelIn
 import com.metrodialer.app.ui.motion.metroTurnstileFeather
+import com.metrodialer.app.ui.theme.DesignStyle
+import com.metrodialer.app.ui.theme.HarmonySpec
+import com.metrodialer.app.ui.theme.LocalDesignStyle
 import com.metrodialer.app.ui.theme.LocalMetroColors
 import com.metrodialer.app.ui.theme.MetroSpec
 import com.metrodialer.app.util.PhoneFormatUtil
@@ -68,6 +76,7 @@ fun InCallScreen(
     onOpenDialer: () -> Unit
 ) {
     val colors = LocalMetroColors.current
+    val designStyle = LocalDesignStyle.current
     var showKeypad by remember { mutableStateOf(false) }
     var elapsedSeconds by remember(callState.connectedAtMillis) { mutableLongStateOf(0L) }
 
@@ -88,6 +97,24 @@ fun InCallScreen(
         CallStatus.HOLDING -> "대기 중  ${PhoneFormatUtil.formatCallTimer(elapsedSeconds)}"
         CallStatus.DISCONNECTING -> "통화 종료 중"
         CallStatus.DISCONNECTED -> "통화 종료"
+    }
+
+    if (designStyle == DesignStyle.HARMONY) {
+        HarmonyInCallScreen(
+            callState = callState,
+            statusText = statusText,
+            showKeypad = showKeypad,
+            onToggleKeypad = { showKeypad = !showKeypad },
+            onAnswer = onAnswer,
+            onEndCall = onEndCall,
+            onToggleSpeaker = onToggleSpeaker,
+            onToggleMute = onToggleMute,
+            onToggleHold = onToggleHold,
+            onToggleBluetooth = onToggleBluetooth,
+            onSendDtmf = onSendDtmf,
+            onOpenDialer = onOpenDialer
+        )
+        return
     }
 
     val topHeaderLabel = when {
@@ -482,5 +509,353 @@ private fun InCallMetroTile(
                 fontWeight = FontWeight.Normal
             )
         }
+    }
+}
+
+/**
+ * HarmonyOS Style Atmospheric In-Call Screen:
+ * - Deep serene gradient canvas
+ * - Centered glowing circular avatar + bold caller name + capsule status pill
+ * - 2x3 translucent circular frosted controls + iconic 72dp circular red/green call buttons
+ */
+@Composable
+private fun HarmonyInCallScreen(
+    callState: ActiveCallUiState,
+    statusText: String,
+    showKeypad: Boolean,
+    onToggleKeypad: () -> Unit,
+    onAnswer: () -> Unit,
+    onEndCall: () -> Unit,
+    onToggleSpeaker: () -> Unit,
+    onToggleMute: () -> Unit,
+    onToggleHold: () -> Unit,
+    onToggleBluetooth: () -> Unit,
+    onSendDtmf: (Char) -> Unit,
+    onOpenDialer: () -> Unit
+) {
+    val isConnecting = callState.status == CallStatus.DIALING || callState.status == CallStatus.RINGING
+    val pulseTransition = rememberInfiniteTransition(label = "harmonyCallPulse")
+    val ringScale by pulseTransition.animateFloat(
+        initialValue = 1.0f,
+        targetValue = if (isConnecting) 1.24f else 1.0f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(1100),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "harmonyRingScale"
+    )
+    val ringAlpha by pulseTransition.animateFloat(
+        initialValue = 0.28f,
+        targetValue = if (isConnecting) 0.04f else 0.14f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(1100),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "harmonyRingAlpha"
+    )
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(
+                Brush.verticalGradient(
+                    colors = listOf(
+                        Color(0xFF152946),
+                        Color(0xFF0D182B),
+                        Color(0xFF070C15)
+                    )
+                )
+            )
+            .statusBarsPadding()
+            .navigationBarsPadding()
+            .padding(horizontal = 24.dp, vertical = 20.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Spacer(modifier = Modifier.height(28.dp))
+
+        // Glowing circular avatar
+        Box(
+            modifier = Modifier.size(116.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            Box(
+                modifier = Modifier
+                    .size((92f * ringScale).dp)
+                    .clip(CircleShape)
+                    .background(Color.White.copy(alpha = ringAlpha))
+            )
+            val displayName = callState.callerName ?: callState.phoneNumber.ifEmpty { "?" }
+            HarmonyAvatarCircle(
+                label = displayName,
+                seed = displayName,
+                sizeDp = 88
+            )
+        }
+
+        Spacer(modifier = Modifier.height(20.dp))
+
+        Text(
+            text = callState.callerName ?: callState.phoneNumber.ifEmpty { "알 수 없음" },
+            color = Color.White,
+            fontSize = 30.sp,
+            fontWeight = FontWeight.Bold,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+        if (callState.callerName != null && callState.phoneNumber.isNotEmpty()) {
+            Spacer(modifier = Modifier.height(4.dp))
+            Text(
+                text = callState.phoneNumber,
+                color = Color.White.copy(alpha = 0.72f),
+                fontSize = 15.sp
+            )
+        }
+
+        Spacer(modifier = Modifier.height(12.dp))
+
+        Box(
+            modifier = Modifier
+                .clip(CircleShape)
+                .background(Color.White.copy(alpha = 0.14f))
+                .padding(horizontal = 14.dp, vertical = 5.dp)
+        ) {
+            Text(
+                text = statusText,
+                color = Color.White,
+                fontSize = 14.sp,
+                fontWeight = FontWeight.Medium
+            )
+        }
+
+        Spacer(modifier = Modifier.weight(1f))
+
+        if (callState.status == CallStatus.RINGING) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 24.dp, vertical = 24.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    HarmonySpringSurface(
+                        onClick = onEndCall,
+                        modifier = Modifier.size(72.dp),
+                        shape = CircleShape,
+                        backgroundColor = HarmonySpec.END_CALL_RED,
+                        pressedColor = HarmonySpec.END_CALL_RED_PRESSED,
+                        pressedScale = 0.90f
+                    ) {
+                        MetroIcon(
+                            type = MetroIconType.PHONE_END,
+                            tint = Color.White,
+                            size = 30.dp
+                        )
+                    }
+                    Spacer(modifier = Modifier.height(10.dp))
+                    Text(
+                        text = "거절",
+                        color = Color.White.copy(alpha = 0.85f),
+                        fontSize = 14.sp
+                    )
+                }
+
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    HarmonySpringSurface(
+                        onClick = onAnswer,
+                        modifier = Modifier.size(72.dp),
+                        shape = CircleShape,
+                        backgroundColor = HarmonySpec.CALL_GREEN,
+                        pressedColor = HarmonySpec.CALL_GREEN_PRESSED,
+                        pressedScale = 0.90f
+                    ) {
+                        MetroIcon(
+                            type = MetroIconType.PHONE,
+                            tint = Color.White,
+                            size = 30.dp
+                        )
+                    }
+                    Spacer(modifier = Modifier.height(10.dp))
+                    Text(
+                        text = "응답",
+                        color = Color.White.copy(alpha = 0.85f),
+                        fontSize = 14.sp
+                    )
+                }
+            }
+        } else {
+            AnimatedVisibility(visible = showKeypad) {
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(bottom = 4.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = callState.dtmfSent.ifEmpty { "ARS 키패드" },
+                            color = Color.White.copy(alpha = if (callState.dtmfSent.isEmpty()) 0.55f else 1f),
+                            fontSize = 18.sp,
+                            fontWeight = FontWeight.Medium,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        HarmonySpringSurface(
+                            onClick = onToggleKeypad,
+                            shape = CircleShape,
+                            backgroundColor = Color.White.copy(alpha = 0.16f),
+                            pressedColor = Color.White.copy(alpha = 0.28f)
+                        ) {
+                            Text(
+                                text = "숨기기",
+                                color = Color.White,
+                                fontSize = 13.sp,
+                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp)
+                            )
+                        }
+                    }
+
+                    val rows = listOf(
+                        listOf('1', '2', '3'),
+                        listOf('4', '5', '6'),
+                        listOf('7', '8', '9'),
+                        listOf('*', '0', '#')
+                    )
+                    rows.forEach { row ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceEvenly
+                        ) {
+                            row.forEach { digit ->
+                                HarmonySpringSurface(
+                                    onClick = { onSendDtmf(digit) },
+                                    modifier = Modifier.size(60.dp),
+                                    shape = CircleShape,
+                                    backgroundColor = Color.White.copy(alpha = 0.14f),
+                                    pressedColor = Color.White.copy(alpha = 0.30f),
+                                    pressedScale = 0.90f
+                                ) {
+                                    Text(
+                                        text = digit.toString(),
+                                        color = Color.White,
+                                        fontSize = 24.sp,
+                                        fontWeight = FontWeight.Medium
+                                    )
+                                }
+                            }
+                        }
+                    }
+                    Spacer(modifier = Modifier.height(10.dp))
+                }
+            }
+
+            AnimatedVisibility(visible = !showKeypad) {
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(20.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceEvenly
+                    ) {
+                        HarmonyInCallButton(
+                            icon = MetroIconType.SPEAKER,
+                            label = "스피커",
+                            active = callState.isSpeakerOn,
+                            onClick = onToggleSpeaker
+                        )
+                        HarmonyInCallButton(
+                            icon = MetroIconType.MIC_OFF,
+                            label = "음소거",
+                            active = callState.isMuted,
+                            onClick = onToggleMute
+                        )
+                        HarmonyInCallButton(
+                            icon = MetroIconType.DIALPAD,
+                            label = "키패드",
+                            active = showKeypad,
+                            onClick = onToggleKeypad
+                        )
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceEvenly
+                    ) {
+                        HarmonyInCallButton(
+                            icon = MetroIconType.PAUSE,
+                            label = "대기",
+                            active = callState.isOnHold,
+                            onClick = onToggleHold
+                        )
+                        HarmonyInCallButton(
+                            icon = MetroIconType.BLUETOOTH,
+                            label = "블루투스",
+                            active = callState.isBluetoothOn,
+                            onClick = onToggleBluetooth
+                        )
+                        HarmonyInCallButton(
+                            icon = MetroIconType.PERSON,
+                            label = "다이얼러",
+                            active = false,
+                            onClick = onOpenDialer
+                        )
+                    }
+                    Spacer(modifier = Modifier.height(14.dp))
+                }
+            }
+
+            // Iconic centered HarmonyOS 72dp circular red Hang-Up FAB
+            HarmonySpringSurface(
+                onClick = onEndCall,
+                modifier = Modifier.size(72.dp),
+                shape = CircleShape,
+                backgroundColor = HarmonySpec.END_CALL_RED,
+                pressedColor = HarmonySpec.END_CALL_RED_PRESSED,
+                pressedScale = 0.90f
+            ) {
+                MetroIcon(
+                    type = MetroIconType.PHONE_END,
+                    tint = Color.White,
+                    size = 30.dp
+                )
+            }
+            Spacer(modifier = Modifier.height(12.dp))
+        }
+    }
+}
+
+@Composable
+private fun HarmonyInCallButton(
+    icon: MetroIconType,
+    label: String,
+    active: Boolean,
+    onClick: () -> Unit
+) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        HarmonySpringSurface(
+            onClick = onClick,
+            modifier = Modifier.size(62.dp),
+            shape = CircleShape,
+            backgroundColor = if (active) Color.White else Color.White.copy(alpha = 0.14f),
+            pressedColor = if (active) Color.White.copy(alpha = 0.85f) else Color.White.copy(alpha = 0.28f),
+            pressedScale = 0.91f
+        ) {
+            MetroIcon(
+                type = icon,
+                tint = if (active) Color(0xFF0D182B) else Color.White,
+                size = 24.dp
+            )
+        }
+        Spacer(modifier = Modifier.height(8.dp))
+        Text(
+            text = label,
+            color = Color.White.copy(alpha = 0.84f),
+            fontSize = 12.5.sp
+        )
     }
 }

@@ -8,6 +8,7 @@ import com.metrodialer.app.data.ContactItem
 import com.metrodialer.app.data.DialerRepository
 import com.metrodialer.app.data.SpeedDialSlot
 import com.metrodialer.app.data.T9MatchResult
+import com.metrodialer.app.ui.theme.DesignStyle
 import com.metrodialer.app.ui.theme.MetroAccent
 import com.metrodialer.app.ui.theme.MetroThemeMode
 import com.metrodialer.app.util.PhoneFormatUtil
@@ -21,6 +22,7 @@ import kotlinx.coroutines.launch
 data class DialerUiState(
     val accent: MetroAccent = MetroAccent.COBALT,
     val themeMode: MetroThemeMode = MetroThemeMode.DARK,
+    val designStyle: DesignStyle = DesignStyle.METRO,
     val dialedNumber: String = "",
     val contacts: List<ContactItem> = emptyList(),
     val contactsPermissionGranted: Boolean = false,
@@ -39,6 +41,7 @@ class DialerViewModel(application: Application) : AndroidViewModel(application) 
         DialerUiState(
             accent = repository.loadAccent(),
             themeMode = repository.loadThemeMode(),
+            designStyle = repository.loadDesignStyle(),
             contactsPermissionGranted = repository.hasContactsPermission(),
             callLogsPermissionGranted = repository.hasCallLogPermission()
         )
@@ -78,6 +81,11 @@ class DialerViewModel(application: Application) : AndroidViewModel(application) 
     fun setThemeMode(mode: MetroThemeMode) {
         repository.saveThemeMode(mode)
         _uiState.update { it.copy(themeMode = mode) }
+    }
+
+    fun setDesignStyle(style: DesignStyle) {
+        repository.saveDesignStyle(style)
+        _uiState.update { it.copy(designStyle = style) }
     }
 
     fun toggleThemeMode() {

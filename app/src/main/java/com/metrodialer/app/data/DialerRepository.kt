@@ -6,6 +6,7 @@ import android.content.pm.PackageManager
 import android.provider.CallLog
 import android.provider.ContactsContract
 import androidx.core.content.ContextCompat
+import com.metrodialer.app.ui.theme.DesignStyle
 import com.metrodialer.app.ui.theme.MetroAccent
 import com.metrodialer.app.ui.theme.MetroThemeMode
 import com.metrodialer.app.util.PhoneFormatUtil
@@ -37,6 +38,12 @@ class DialerRepository(private val context: Context) {
 
     fun saveThemeMode(mode: MetroThemeMode) {
         prefs.edit().putString(KEY_THEME_MODE, mode.name).apply()
+    }
+
+    fun loadDesignStyle(): DesignStyle = DesignStyle.fromName(prefs.getString(KEY_DESIGN_STYLE, null))
+
+    fun saveDesignStyle(style: DesignStyle) {
+        prefs.edit().putString(KEY_DESIGN_STYLE, style.name).apply()
     }
 
     fun getSpeedDialContactId(slot: Int): String? =
@@ -232,6 +239,7 @@ class DialerRepository(private val context: Context) {
     companion object {
         private const val KEY_ACCENT = "metro_accent"
         private const val KEY_THEME_MODE = "metro_theme_mode"
+        private const val KEY_DESIGN_STYLE = "design_style"
         private const val KEY_SPEED_DIAL_PREFIX = "speed_dial_slot_"
     }
 }

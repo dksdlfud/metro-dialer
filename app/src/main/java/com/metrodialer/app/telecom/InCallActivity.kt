@@ -14,6 +14,7 @@ import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.metrodialer.app.MainActivity
 import com.metrodialer.app.data.DialerRepository
+import com.metrodialer.app.ui.theme.DesignStyle
 import com.metrodialer.app.ui.theme.MetroTheme
 import com.metrodialer.app.ui.theme.MetroThemeMode
 import com.metrodialer.app.util.DtmfTonePlayer
@@ -29,16 +30,17 @@ class InCallActivity : ComponentActivity() {
         val repo = DialerRepository(applicationContext)
         val accent = repo.loadAccent()
         val themeMode = repo.loadThemeMode()
-        val isDark = themeMode == MetroThemeMode.DARK
+        val designStyle = repo.loadDesignStyle()
+        val isDark = themeMode == MetroThemeMode.DARK || designStyle == DesignStyle.HARMONY
 
         enableEdgeToEdge(
             statusBarStyle = if (isDark) {
-                SystemBarStyle.dark(android.graphics.Color.BLACK)
+                SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
             } else {
                 SystemBarStyle.light(android.graphics.Color.WHITE, android.graphics.Color.WHITE)
             },
             navigationBarStyle = if (isDark) {
-                SystemBarStyle.dark(android.graphics.Color.BLACK)
+                SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
             } else {
                 SystemBarStyle.light(android.graphics.Color.WHITE, android.graphics.Color.WHITE)
             }
@@ -70,7 +72,7 @@ class InCallActivity : ComponentActivity() {
                 }
             }
 
-            MetroTheme(accent = accent, themeMode = themeMode) {
+            MetroTheme(accent = accent, themeMode = themeMode, designStyle = designStyle) {
                 val active = callState ?: return@MetroTheme
                 InCallScreen(
                     callState = active,

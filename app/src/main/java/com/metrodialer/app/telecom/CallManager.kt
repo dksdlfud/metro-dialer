@@ -24,6 +24,7 @@ import androidx.core.content.ContextCompat
 import com.metrodialer.app.data.CallAutoRecordMode
 import com.metrodialer.app.data.DialerRepository
 import com.metrodialer.app.util.PhoneFormatUtil
+import com.metrodialer.app.widget.MetroWidgetUpdater
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -245,6 +246,7 @@ object CallManager {
                 if (prevStatus == CallStatus.ACTIVE || prevStatus == CallStatus.HOLDING) {
                     vibrateShortIfEnabled(svc.applicationContext, 45L)
                 }
+                MetroWidgetUpdater.refreshAllWidgetsAsync(svc.applicationContext)
             }
             clearJob?.cancel()
             clearJob = scope.launch {

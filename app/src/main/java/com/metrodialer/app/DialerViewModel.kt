@@ -17,6 +17,7 @@ import com.metrodialer.app.ui.theme.MetroAccent
 import com.metrodialer.app.ui.theme.MetroThemeMode
 import com.metrodialer.app.util.PhoneFormatUtil
 import com.metrodialer.app.util.T9SearchEngine
+import com.metrodialer.app.widget.MetroWidgetUpdater
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -92,6 +93,7 @@ class DialerViewModel(application: Application) : AndroidViewModel(application) 
                     blockingSupported = blockSupported
                 )
             }
+            MetroWidgetUpdater.refreshAllWidgetsAsync(appContext)
         }
     }
 
@@ -108,6 +110,7 @@ class DialerViewModel(application: Application) : AndroidViewModel(application) 
     fun setAccent(accent: MetroAccent) {
         repository.saveAccent(accent)
         _uiState.update { it.copy(accent = accent) }
+        MetroWidgetUpdater.refreshAllWidgetsAsync(appContext)
     }
 
     fun setThemeMode(mode: MetroThemeMode) {

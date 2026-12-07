@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="160dp"
+    android:height="160dp"
+    android:viewportWidth="160"
+    android:viewportHeight="160">
+    <!-- Sharp 0dp WP8 Emerald Live Tile Base -->
+    <path
+        android:fillColor="#FF008A00"
+        android:pathData="M0,0h160v160h-160z" />
+    <!-- Top subtle light bevel -->
+    <path
+        android:fillColor="#33FFFFFF"
+        android:pathData="M0,0h160v2.5h-160z" />
+    <!-- Minimalist WP8 Contact Silhouette + Quick Call Handset -->
+    <path
+        android:fillColor="#33FFFFFF"
+        android:pathData="M80,32a18,18 0,1 1,0 36a18,18 0,1 1,0 -36z" />
+    <path
+        android:fillColor="#33FFFFFF"
+        android:pathData="M44,106c0,-18 16,-28 36,-28s36,10 36,28v6H44v-6z" />
+    <group
+        android:scaleX="1.8"
+        android:scaleY="1.8"
+        android:translateX="58"
+        android:translateY="46">
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:pathData="M6.62,10.79a15.05,15.05 0,0 0,6.59 6.59l2.2,-2.2a1,1 0,0 1,1.01 -0.24c1.12,0.37 2.33,0.57 3.58,0.57a1,1 0,0 1,1 1V20a1,1 0,0 1,-1 1C10.61,21 3,13.39 3,4a1,1 0,0 1,1 -1h3.5a1,1 0,0 1,1 1c0,1.25 0.2,2.46 0.57,3.58a1,1 0,0 1,-0.25 1.01l-2.2,2.2z" />
+    </group>
+    <!-- Bottom contact name & phone placeholder bars -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M14,126h54v5h-54z" />
+    <path
+        android:fillColor="#B3FFFFFF"
+        android:pathData="M14,137h82v3.5h-82z" />
+</vector>

@@ -84,6 +84,8 @@ import com.metrodialer.app.ui.theme.MetroTheme
 import com.metrodialer.app.ui.theme.MetroThemeMode
 import com.metrodialer.app.util.AppUpdater
 import com.metrodialer.app.util.DtmfTonePlayer
+import com.metrodialer.app.widget.MetroWidgetUpdater
+import com.metrodialer.app.widget.PinnedContactWidgetConfig
 
 class MainActivity : ComponentActivity() {
 
@@ -713,6 +715,16 @@ private fun MetroDialerRoot(
                 },
                 onRequestDefaultDialer = requestDefaultDialer,
                 onRequestPermissions = requestDialerPermissions,
+                onPinPhoneTile = {
+                    val requested = MetroWidgetUpdater.requestPinPhoneTile(context)
+                    if (!requested) {
+                        Toast.makeText(
+                            context,
+                            "홈 화면 빈 곳을 길게 눌러 위젯에서 WP8 전화 라이브 타일을 추가하세요.",
+                            Toast.LENGTH_LONG
+                        ).show()
+                    }
+                },
                 onOpenUpdateCheck = { showUpdateOverlay = true },
                 onDismiss = { settingsTabOpen = null }
             )
@@ -901,12 +913,30 @@ private fun SpeedDialPage(
     viewModel: DialerViewModel,
     actions: DialerActions
 ) {
+    val context = LocalContext.current
     SpeedDialScreen(
         slots = uiState.speedDialSlots,
         contacts = uiState.contacts,
         callLogs = uiState.callLogs,
         visitTrigger = visitTrigger,
         onCallContact = { contact -> actions.startCall(contact.phoneNumber, contact.name, contact.photoUri) },
-        onAssignSlot = { slot, contact -> viewModel.assignSpeedDial(slot, contact) }
+        onAssignSlot = { slot, contact -> viewModel.assignSpeedDial(slot, contact) },
+        onPinTileToHome = { contact ->
+            val requested = MetroWidgetUpdater.requestPinSpeedDialTile(
+                context,
+                PinnedContactWidgetConfig(
+                    name = contact.name,
+                    phoneNumber = contact.phoneNumber,
+                    photoUri = contact.photoUri
+                )
+            )
+            if (!requested) {
+                Toast.makeText(
+                    context,
+                    "홈 화면 빈 곳을 길게 눌러 위젯에서 WP8 단축번호 타일을 추가하세요.",
+                    Toast.LENGTH_LONG
+                ).show()
+            }
+        }
     )
 }

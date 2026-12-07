@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="160dp"
+    android:height="160dp"
+    android:viewportWidth="160"
+    android:viewportHeight="160">
+    <!-- Sharp 0dp WP8 Cobalt Live Tile Base -->
+    <path
+        android:fillColor="#FF0050EF"
+        android:pathData="M0,0h160v160h-160z" />
+    <!-- Top subtle light bevel -->
+    <path
+        android:fillColor="#33FFFFFF"
+        android:pathData="M0,0h160v2.5h-160z" />
+    <!-- Crisp white WP8 handset glyph (scaled & centered left of count) -->
+    <group
+        android:scaleX="2.1"
+        android:scaleY="2.1"
+        android:translateX="36"
+        android:translateY="46">
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:pathData="M6.62,10.79a15.05,15.05 0,0 0,6.59 6.59l2.2,-2.2a1,1 0,0 1,1.01 -0.24c1.12,0.37 2.33,0.57 3.58,0.57a1,1 0,0 1,1 1V20a1,1 0,0 1,-1 1C10.61,21 3,13.39 3,4a1,1 0,0 1,1 -1h3.5a1,1 0,0 1,1 1c0,1.25 0.2,2.46 0.57,3.58a1,1 0,0 1,-0.25 1.01l-2.2,2.2z" />
+    </group>
+    <!-- Live missed-call count "2" in crisp geometric strokes -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M98,64c0,-8 6,-13 14,-13c8,0 13,5 13,12c0,6 -4,10 -12,17l-11,10h24v4H96v-4l15,-14c6,-6 9,-9 9,-13c0,-5 -3,-8 -8,-8c-5,0 -9,3 -9,9H98z" />
+    <!-- Bottom WP8 caption bar accent indicator -->
+    <path
+        android:fillColor="#D9FFFFFF"
+        android:pathData="M14,136h38v4h-38z" />
+</vector>

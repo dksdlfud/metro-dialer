@@ -102,6 +102,46 @@
             android:name=".telecom.CallActionReceiver"
             android:exported="false" />
 
+        <activity
+            android:name=".widget.SpeedDialWidgetConfigActivity"
+            android:exported="true"
+            android:label="@string/widget_speed_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
+            </intent-filter>
+        </activity>
+
+        <activity
+            android:name=".widget.WidgetDirectCallActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:noHistory="true"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+
+        <receiver
+            android:name=".widget.MetroPhoneTileWidgetProvider"
+            android:exported="true"
+            android:label="@string/widget_phone_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_wp8_phone_info" />
+        </receiver>
+
+        <receiver
+            android:name=".widget.MetroSpeedDialTileWidgetProvider"
+            android:exported="true"
+            android:label="@string/widget_speed_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_wp8_speed_dial_info" />
+        </receiver>
+
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"

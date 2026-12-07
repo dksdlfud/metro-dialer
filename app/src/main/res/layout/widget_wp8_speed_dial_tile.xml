@@ -1,0 +1,181 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Sharp 0dp Windows Phone 8.1 Speed Dial Contact Live Tile (Front: Photo or Handset + Missed <-> Back: Call Summary) -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_speed_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#0050EF">
+
+    <ViewFlipper
+        android:id="@+id/widget_speed_flipper"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:autoStart="true"
+        android:flipInterval="5600"
+        android:inAnimation="@anim/wp8_tile_flip_in"
+        android:outAnimation="@anim/wp8_tile_flip_out">
+
+        <!-- FRONT FACE: Full-bleed Contact Photo (if present) OR WP8 Handset + Missed Count -->
+        <RelativeLayout
+            android:id="@+id/widget_speed_front"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent">
+
+            <ImageView
+                android:id="@+id/widget_speed_photo"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:contentDescription="@string/widget_speed_label"
+                android:scaleType="centerCrop"
+                android:visibility="gone" />
+
+            <FrameLayout
+                android:id="@+id/widget_speed_photo_scrim"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:background="@drawable/wp8_photo_scrim"
+                android:visibility="gone" />
+
+            <!-- Iconic center handset + missed count when contact has no photo -->
+            <LinearLayout
+                android:id="@+id/widget_speed_iconic_center"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_centerInParent="true"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <ImageView
+                    android:layout_width="40dp"
+                    android:layout_height="40dp"
+                    android:contentDescription="@string/widget_speed_label"
+                    android:src="@drawable/ic_wp8_handset_white" />
+
+                <TextView
+                    android:id="@+id/widget_speed_iconic_missed"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="8dp"
+                    android:fontFamily="sans-serif-light"
+                    android:includeFontPadding="false"
+                    android:textColor="#FFFFFFFF"
+                    android:textSize="32sp"
+                    android:visibility="gone" />
+            </LinearLayout>
+
+            <!-- Top-right missed badge when contact photo is shown -->
+            <TextView
+                android:id="@+id/widget_speed_photo_missed"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_alignParentEnd="true"
+                android:layout_alignParentTop="true"
+                android:layout_margin="10dp"
+                android:background="#0050EF"
+                android:fontFamily="sans-serif-medium"
+                android:paddingBottom="2dp"
+                android:paddingEnd="7dp"
+                android:paddingStart="7dp"
+                android:paddingTop="2dp"
+                android:textColor="#FFFFFFFF"
+                android:textSize="13sp"
+                android:visibility="gone" />
+
+            <!-- Top-left subtle bevel (FrameLayout is @RemoteView-safe) -->
+            <FrameLayout
+                android:layout_width="match_parent"
+                android:layout_height="2dp"
+                android:layout_alignParentTop="true"
+                android:background="#33FFFFFF" />
+
+            <!-- Bottom-left contact name + phone -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_alignParentBottom="true"
+                android:orientation="vertical"
+                android:padding="12dp">
+
+                <TextView
+                    android:id="@+id/widget_speed_name"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:ellipsize="none"
+                    android:fontFamily="sans-serif"
+                    android:singleLine="true"
+                    android:text="단축번호"
+                    android:textColor="#FFFFFFFF"
+                    android:textSize="16sp" />
+
+                <TextView
+                    android:id="@+id/widget_speed_number"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:ellipsize="none"
+                    android:fontFamily="sans-serif"
+                    android:singleLine="true"
+                    android:textColor="#D9FFFFFF"
+                    android:textSize="11.5sp" />
+            </LinearLayout>
+        </RelativeLayout>
+
+        <!-- BACK FACE: Accent Tile with Live Call Summary for This Contact -->
+        <RelativeLayout
+            android:id="@+id/widget_speed_back"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:padding="12dp">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_alignParentTop="true"
+                android:orientation="vertical">
+
+                <TextView
+                    android:id="@+id/widget_speed_back_line1"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:ellipsize="end"
+                    android:fontFamily="sans-serif-light"
+                    android:maxLines="1"
+                    android:textColor="#FFFFFFFF"
+                    android:textSize="17sp" />
+
+                <TextView
+                    android:id="@+id/widget_speed_back_line2"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:ellipsize="end"
+                    android:fontFamily="sans-serif"
+                    android:maxLines="1"
+                    android:textColor="#E6FFFFFF"
+                    android:textSize="13sp" />
+
+                <TextView
+                    android:id="@+id/widget_speed_back_line3"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:ellipsize="end"
+                    android:fontFamily="sans-serif"
+                    android:maxLines="1"
+                    android:textColor="#CCFFFFFF"
+                    android:textSize="12sp" />
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/widget_speed_back_title"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_alignParentBottom="true"
+                android:layout_alignParentStart="true"
+                android:ellipsize="none"
+                android:fontFamily="sans-serif-medium"
+                android:singleLine="true"
+                android:textColor="#EFFFFFFF"
+                android:textSize="13sp" />
+        </RelativeLayout>
+    </ViewFlipper>
+</FrameLayout>

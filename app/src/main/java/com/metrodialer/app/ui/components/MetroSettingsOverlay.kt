@@ -84,6 +84,7 @@ fun MetroSettingsOverlay(
     onUnblockNumber: (BlockedNumberItem) -> Unit,
     onRequestDefaultDialer: () -> Unit,
     onRequestPermissions: () -> Unit,
+    onPinPhoneTile: () -> Unit = {},
     onOpenUpdateCheck: () -> Unit,
     onDismiss: () -> Unit
 ) {
@@ -133,7 +134,8 @@ fun MetroSettingsOverlay(
                     refreshInfo = refreshInfo,
                     onUpdateSettings = onUpdateSettings,
                     onRequestDefaultDialer = onRequestDefaultDialer,
-                    onRequestPermissions = onRequestPermissions
+                    onRequestPermissions = onRequestPermissions,
+                    onPinPhoneTile = onPinPhoneTile
                 )
 
                 1 -> RecordingTab(
@@ -178,7 +180,8 @@ private fun CallGeneralTab(
     refreshInfo: DisplayRefreshInfo,
     onUpdateSettings: ((DialerSettings) -> DialerSettings) -> Unit,
     onRequestDefaultDialer: () -> Unit,
-    onRequestPermissions: () -> Unit
+    onRequestPermissions: () -> Unit,
+    onPinPhoneTile: () -> Unit
 ) {
     val colors = LocalMetroColors.current
     LazyColumn(
@@ -240,20 +243,30 @@ private fun CallGeneralTab(
         }
 
         item(key = "sys_actions") {
-            Row(
+            Column(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    MetroButton(
+                        label = if (isDefaultDialer) "기본 전화 앱" else "기본 전화 설정",
+                        filled = !isDefaultDialer,
+                        onClick = onRequestDefaultDialer,
+                        modifier = Modifier.weight(1f)
+                    )
+                    MetroButton(
+                        label = "권한 설정",
+                        onClick = onRequestPermissions,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
                 MetroButton(
-                    label = if (isDefaultDialer) "기본 전화 앱" else "기본 전화 설정",
-                    filled = !isDefaultDialer,
-                    onClick = onRequestDefaultDialer,
-                    modifier = Modifier.weight(1f)
-                )
-                MetroButton(
-                    label = "권한 설정",
-                    onClick = onRequestPermissions,
-                    modifier = Modifier.weight(1f)
+                    label = "홈 화면에 전화 라이브 타일 고정",
+                    onClick = onPinPhoneTile,
+                    modifier = Modifier.fillMaxWidth()
                 )
             }
         }

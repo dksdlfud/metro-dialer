@@ -55,9 +55,9 @@
       <rect x="0" y="21" width="17" height="17"/>
       <rect x="21" y="21" width="17" height="17"/>
     </g>
-    <text x="22" y="42" class="f-semi" font-size="11.5" fill="#FFE4CE" letter-spacing="1.6">PHOTO LIVE TILES</text>
-    <text x="22" y="96" class="f-light" font-size="28" fill="#FFFFFF">사진 3D 플립 단축번호</text>
-    <text x="22" y="128" class="f-sans" font-size="13.5" fill="#FFF0E3">연락처 사진 0dp 타일 ↔ 최근 통화 요약 3D 플립</text>
+    <text x="22" y="42" class="f-semi" font-size="11.5" fill="#FFE4CE" letter-spacing="1.6">HOME LIVE TILES</text>
+    <text x="22" y="96" class="f-light" font-size="28" fill="#FFFFFF">바탕화면 WP8 라이브 타일</text>
+    <text x="22" y="128" class="f-sans" font-size="13.5" fill="#FFF0E3">홈 화면 0dp 전화·단축번호 위젯, 부재중 플립, 원터치 발신</text>
   </g>
 
   <!-- Tile 5: Magenta - WP8 3D Motion & Jump List -->

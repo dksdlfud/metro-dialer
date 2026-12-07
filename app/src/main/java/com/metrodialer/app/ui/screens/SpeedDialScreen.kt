@@ -90,6 +90,7 @@ fun SpeedDialScreen(
     visitTrigger: Int,
     onCallContact: (ContactItem) -> Unit,
     onAssignSlot: (Int, ContactItem?) -> Unit,
+    onPinTileToHome: (ContactItem) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val colors = LocalMetroColors.current
@@ -294,6 +295,24 @@ fun SpeedDialScreen(
 
                 if (currentAssigned != null) {
                     Spacer(modifier = Modifier.height(10.dp))
+                    MetroTileSurface(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(44.dp),
+                        backgroundColor = colors.accent,
+                        pressedColor = colors.accentDark,
+                        onClick = {
+                            onPinTileToHome(currentAssigned)
+                            pickingSlot = null
+                        }
+                    ) {
+                        Text(
+                            text = "홈 화면에 라이브 타일 고정 (${currentAssigned.name})",
+                            color = colors.onAccent,
+                            fontSize = 14.sp
+                        )
+                    }
+                    Spacer(modifier = Modifier.height(8.dp))
                     MetroTileSurface(
                         modifier = Modifier
                             .fillMaxWidth()

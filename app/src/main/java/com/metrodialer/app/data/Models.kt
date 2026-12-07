@@ -46,6 +46,30 @@ data class SpeedDialSlot(
     val contact: ContactItem?
 )
 
+enum class CallAutoRecordMode(val label: String) {
+    MANUAL("수동"),
+    ALL("모든 통화"),
+    UNKNOWN_ONLY("미등록 번호");
+
+    companion object {
+        fun fromName(name: String?): CallAutoRecordMode =
+            entries.firstOrNull { it.name == name } ?: MANUAL
+    }
+}
+
+enum class CallRecordAudioSource(val label: String) {
+    AUTO("자동"),
+    VOICE_RECOGNITION("음성 인식"),
+    VOICE_COMMUNICATION("통화 통신"),
+    VOICE_CALL("회선 직접"),
+    MIC("마이크");
+
+    companion object {
+        fun fromName(name: String?): CallRecordAudioSource =
+            entries.firstOrNull { it.name == name } ?: AUTO
+    }
+}
+
 @Immutable
 data class DialerSettings(
     val dtmfSoundEnabled: Boolean = true,
@@ -53,7 +77,22 @@ data class DialerSettings(
     val vibrateOnConnect: Boolean = true,
     val swipeUpToAnswer: Boolean = true,
     val groupConsecutiveLogs: Boolean = true,
-    val highRefreshRateEnabled: Boolean = true
+    val highRefreshRateEnabled: Boolean = true,
+    val autoRecordMode: CallAutoRecordMode = CallAutoRecordMode.MANUAL,
+    val recordAudioSource: CallRecordAudioSource = CallRecordAudioSource.AUTO,
+    val recordAgcBoostEnabled: Boolean = true
+)
+
+@Immutable
+data class CallRecordingItem(
+    val id: String,
+    val filePath: String,
+    val fileName: String,
+    val callerName: String?,
+    val phoneNumber: String,
+    val timestampMillis: Long,
+    val durationSeconds: Long,
+    val fileSizeBytes: Long
 )
 
 @Immutable

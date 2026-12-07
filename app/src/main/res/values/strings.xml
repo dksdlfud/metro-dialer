@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Metro 전화</string>
+    <string name="recording_accessibility_label">메트로 전화 녹음 도우미</string>
+    <string name="recording_accessibility_desc">통화 중 안드로이드 오디오 동시 녹음을 유지하기 위한 선택 도우미입니다.</string>
 </resources>

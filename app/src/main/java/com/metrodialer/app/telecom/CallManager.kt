@@ -21,6 +21,7 @@ import android.telecom.TelecomManager
 import android.telecom.VideoProfile
 import androidx.compose.runtime.Immutable
 import androidx.core.content.ContextCompat
+import com.metrodialer.app.data.CallAutoRecordMode
 import com.metrodialer.app.data.DialerRepository
 import com.metrodialer.app.util.PhoneFormatUtil
 import kotlinx.coroutines.CoroutineScope
@@ -61,6 +62,8 @@ data class ActiveCallUiState(
     val isSpeakerOn: Boolean = false,
     val isBluetoothOn: Boolean = false,
     val isOnHold: Boolean = false,
+    val isRecording: Boolean = false,
+    val recordingStartedAtMillis: Long? = null,
     val dtmfSent: String = "",
     val pendingSimOptions: List<SimAccountOption> = emptyList()
 )
@@ -79,6 +82,7 @@ object CallManager {
     private var inCallService: InCallService? = null
     private var currentCall: Call? = null
     private var sessionToken: Long = 0L
+    private var autoRecordAttemptedToken: Long = -1L
     private var optimisticTimeoutJob: Job? = null
     private var clearJob: Job? = null
 
@@ -224,10 +228,18 @@ object CallManager {
     fun onCallRemoved(call: Call) {
         if (currentCall == call) {
             val prevStatus = _activeCall.value?.status
+            stopRecordingIfActive()
             call.unregisterCallback(callCallback)
             currentCall = null
             val token = sessionToken
-            _activeCall.update { it?.copy(status = CallStatus.DISCONNECTED, pendingSimOptions = emptyList()) }
+            _activeCall.update {
+                it?.copy(
+                    status = CallStatus.DISCONNECTED,
+                    isRecording = false,
+                    recordingStartedAtMillis = null,
+                    pendingSimOptions = emptyList()
+                )
+            }
             inCallService?.let { svc ->
                 CallNotificationManager.cancel(svc.applicationContext)
                 if (prevStatus == CallStatus.ACTIVE || prevStatus == CallStatus.HOLDING) {
@@ -290,11 +302,86 @@ object CallManager {
                 isSpeakerOn = prev?.isSpeakerOn ?: false,
                 isBluetoothOn = prev?.isBluetoothOn ?: false,
                 isOnHold = status == CallStatus.HOLDING,
+                isRecording = prev?.isRecording ?: false,
+                recordingStartedAtMillis = prev?.recordingStartedAtMillis,
                 dtmfSent = prev?.dtmfSent.orEmpty(),
                 pendingSimOptions = simOptions
             ).also { latest = it }
         }
-        ctx?.let { CallNotificationManager.update(it, latest) }
+        ctx?.let { appCtx ->
+            CallNotificationManager.update(appCtx, latest)
+            if (status == CallStatus.DISCONNECTED) {
+                stopRecordingIfActive()
+            } else if (status == CallStatus.ACTIVE && autoRecordAttemptedToken != sessionToken) {
+                autoRecordAttemptedToken = sessionToken
+                maybeStartAutoRecording(appCtx, latest)
+            }
+        }
+    }
+
+    private fun maybeStartAutoRecording(context: Context, state: ActiveCallUiState?) {
+        if (state == null || state.isRecording) return
+        val settings = DialerRepository(context).loadSettings()
+        val shouldRecord = when (settings.autoRecordMode) {
+            CallAutoRecordMode.MANUAL -> false
+            CallAutoRecordMode.ALL -> true
+            CallAutoRecordMode.UNKNOWN_ONLY -> state.callerName == null
+        }
+        if (shouldRecord && CallRecorderEngine.hasRecordPermission(context)) {
+            startRecordingInternal(context, state, settings.recordAudioSource, settings.recordAgcBoostEnabled)
+        }
+    }
+
+    fun toggleRecording(context: Context): Boolean {
+        val state = _activeCall.value ?: return false
+        if (state.isRecording || CallRecorderEngine.isRecording) {
+            stopRecordingIfActive()
+            return true
+        }
+        val appCtx = context.applicationContext
+        if (!CallRecorderEngine.hasRecordPermission(appCtx)) return false
+        val settings = DialerRepository(appCtx).loadSettings()
+        return startRecordingInternal(appCtx, state, settings.recordAudioSource, settings.recordAgcBoostEnabled)
+    }
+
+    private fun startRecordingInternal(
+        context: Context,
+        state: ActiveCallUiState,
+        source: com.metrodialer.app.data.CallRecordAudioSource,
+        agcEnabled: Boolean
+    ): Boolean {
+        val started = CallRecorderEngine.startRecording(
+            context = context,
+            phoneNumber = state.phoneNumber,
+            callerName = state.callerName,
+            audioSource = source,
+            agcEnabled = agcEnabled,
+            onStoppedUnexpectedly = {
+                _activeCall.update { prev ->
+                    prev?.copy(isRecording = false, recordingStartedAtMillis = null)
+                }
+            }
+        )
+        if (started) {
+            val now = System.currentTimeMillis()
+            _activeCall.update { prev ->
+                prev?.copy(isRecording = true, recordingStartedAtMillis = now)
+            }
+        }
+        return started
+    }
+
+    fun stopRecordingIfActive() {
+        if (CallRecorderEngine.isRecording) {
+            CallRecorderEngine.stopRecording()
+        }
+        _activeCall.update { prev ->
+            if (prev != null && (prev.isRecording || prev.recordingStartedAtMillis != null)) {
+                prev.copy(isRecording = false, recordingStartedAtMillis = null)
+            } else {
+                prev
+            }
+        }
     }
 
     @SuppressLint("MissingPermission")

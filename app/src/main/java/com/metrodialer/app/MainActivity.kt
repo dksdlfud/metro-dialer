@@ -53,18 +53,22 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.metrodialer.app.data.CallAutoRecordMode
 import com.metrodialer.app.engine.DisplayRefreshInfo
 import com.metrodialer.app.engine.MetroRefreshEngine
 import com.metrodialer.app.telecom.CallManager
 import com.metrodialer.app.telecom.CallNotificationManager
 import com.metrodialer.app.telecom.CallPlacementResult
+import com.metrodialer.app.telecom.CallRecorderEngine
 import com.metrodialer.app.telecom.InCallActivity
+import com.metrodialer.app.telecom.MetroRecordingAccessibilityService
 import com.metrodialer.app.ui.adaptive.rememberAdaptiveSpec
 import com.metrodialer.app.ui.components.MetroAccentPickerOverlay
 import com.metrodialer.app.ui.components.MetroAppBarAction
 import com.metrodialer.app.ui.components.MetroAppBarMenuItem
 import com.metrodialer.app.ui.components.MetroApplicationBar
 import com.metrodialer.app.ui.components.MetroInfoBanner
+import com.metrodialer.app.ui.components.MetroRecordingsOverlay
 import com.metrodialer.app.ui.components.MetroRingPivot
 import com.metrodialer.app.ui.components.MetroSettingsOverlay
 import com.metrodialer.app.ui.components.MetroUpdateOverlay
@@ -88,6 +92,7 @@ class MainActivity : ComponentActivity() {
     private lateinit var dtmfTonePlayer: DtmfTonePlayer
     private val isDefaultDialerState = mutableStateOf(false)
     private val canFullScreenIntentState = mutableStateOf(true)
+    private val accessibilityRecordingEnabledState = mutableStateOf(false)
     private val refreshInfoState = mutableStateOf(
         DisplayRefreshInfo(activeHz = 60f, maxSupportedHz = 60f, targetHz = 60f, highRefreshEnabled = true)
     )
@@ -104,6 +109,7 @@ class MainActivity : ComponentActivity() {
             val activeCall by CallManager.activeCall.collectAsStateWithLifecycle()
             val isDefaultDialer by isDefaultDialerState
             val canFullScreenIntent by canFullScreenIntentState
+            val accessibilityRecordingEnabled by accessibilityRecordingEnabledState
             val refreshInfo by refreshInfoState
 
             LaunchedEffect(uiState.settings.highRefreshRateEnabled) {
@@ -136,6 +142,7 @@ class MainActivity : ComponentActivity() {
                 MetroDialerRoot(
                     uiState = uiState,
                     refreshInfo = refreshInfo,
+                    accessibilityRecordingEnabled = accessibilityRecordingEnabled,
                     isDefaultDialer = isDefaultDialer,
                     canFullScreenIntent = canFullScreenIntent,
                     onRefreshDialerStatus = { refreshSystemDialerStatus() },
@@ -175,6 +182,7 @@ class MainActivity : ComponentActivity() {
     private fun refreshSystemDialerStatus() {
         isDefaultDialerState.value = CallManager.isDefaultDialer(this)
         canFullScreenIntentState.value = CallNotificationManager.canUseFullScreenIntent(this)
+        accessibilityRecordingEnabledState.value = MetroRecordingAccessibilityService.isEnabled(this)
     }
 
     override fun onDestroy() {
@@ -211,6 +219,7 @@ private class DialerActions(
 private fun MetroDialerRoot(
     uiState: DialerUiState,
     refreshInfo: DisplayRefreshInfo,
+    accessibilityRecordingEnabled: Boolean,
     isDefaultDialer: Boolean,
     canFullScreenIntent: Boolean,
     onRefreshDialerStatus: () -> Unit,
@@ -233,6 +242,7 @@ private fun MetroDialerRoot(
     var appBarExpanded by remember { mutableStateOf(false) }
     var showAccentPicker by remember { mutableStateOf(false) }
     var showSettingsOverlay by remember { mutableStateOf(false) }
+    var showRecordingsOverlay by remember { mutableStateOf(false) }
     var showUpdateOverlay by remember { mutableStateOf(false) }
     var contactsSearchVisible by remember { mutableStateOf(false) }
     var pendingCallAfterPerm by remember { mutableStateOf<Triple<String, String?, String?>?>(null) }
@@ -285,6 +295,7 @@ private fun MetroDialerRoot(
             add(Manifest.permission.WRITE_CALL_LOG)
             add(Manifest.permission.CALL_PHONE)
             add(Manifest.permission.READ_PHONE_STATE)
+            add(Manifest.permission.RECORD_AUDIO)
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                 add(Manifest.permission.POST_NOTIFICATIONS)
             }
@@ -624,8 +635,11 @@ private fun MetroDialerRoot(
 
         val barMenuItems = listOf(
             MetroAppBarMenuItem(
+                label = "통화 녹음 보관함",
+                onClick = { showRecordingsOverlay = true }
+            ),
+            MetroAppBarMenuItem(
                 label = "통화 및 차단 설정",
-                subtitle = "진동, 터치음, 위로 밀어 받기, 스팸 차단",
                 onClick = { showSettingsOverlay = true }
             ),
             MetroAppBarMenuItem(
@@ -681,10 +695,27 @@ private fun MetroDialerRoot(
             MetroSettingsOverlay(
                 settings = uiState.settings,
                 refreshInfo = refreshInfo,
+                accessibilityRecordingEnabled = accessibilityRecordingEnabled,
                 blockingSupported = uiState.blockingSupported,
                 blockedNumbers = uiState.blockedNumbers,
                 appVersion = appVersion,
-                onUpdateSettings = { transform -> viewModel.updateSettings(transform) },
+                onUpdateSettings = { transform ->
+                    val next = transform(uiState.settings)
+                    viewModel.updateSettings(transform)
+                    if (next.autoRecordMode != CallAutoRecordMode.MANUAL &&
+                        !CallRecorderEngine.hasRecordPermission(context)
+                    ) {
+                        requestDialerPermissions()
+                    }
+                },
+                onOpenRecordings = { showRecordingsOverlay = true },
+                onOpenAccessibilitySettings = {
+                    try {
+                        context.startActivity(MetroRecordingAccessibilityService.createSettingsIntent())
+                    } catch (_: Throwable) {
+                        Toast.makeText(context, "접근성 설정을 열 수 없습니다.", Toast.LENGTH_SHORT).show()
+                    }
+                },
                 onBlockNumber = { number ->
                     viewModel.blockNumber(number) { ok ->
                         Toast.makeText(
@@ -706,6 +737,16 @@ private fun MetroDialerRoot(
                 onRequestDefaultDialer = requestDefaultDialer,
                 onOpenUpdateCheck = { showUpdateOverlay = true },
                 onDismiss = { showSettingsOverlay = false }
+            )
+        }
+
+        AnimatedVisibility(
+            visible = showRecordingsOverlay,
+            enter = fadeIn(),
+            exit = fadeOut()
+        ) {
+            MetroRecordingsOverlay(
+                onDismiss = { showRecordingsOverlay = false }
             )
         }
 

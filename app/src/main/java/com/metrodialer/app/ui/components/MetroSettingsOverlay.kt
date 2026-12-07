@@ -36,6 +36,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.metrodialer.app.data.BlockedNumberItem
+import com.metrodialer.app.data.CallAutoRecordMode
+import com.metrodialer.app.data.CallRecordAudioSource
 import com.metrodialer.app.data.DialerSettings
 import com.metrodialer.app.engine.DisplayRefreshInfo
 import com.metrodialer.app.ui.icons.MetroIcon
@@ -57,10 +59,13 @@ import java.util.Locale
 fun MetroSettingsOverlay(
     settings: DialerSettings,
     refreshInfo: DisplayRefreshInfo,
+    accessibilityRecordingEnabled: Boolean,
     blockingSupported: Boolean,
     blockedNumbers: List<BlockedNumberItem>,
     appVersion: String,
     onUpdateSettings: ((DialerSettings) -> DialerSettings) -> Unit,
+    onOpenRecordings: () -> Unit,
+    onOpenAccessibilitySettings: () -> Unit,
     onBlockNumber: (String) -> Unit,
     onUnblockNumber: (BlockedNumberItem) -> Unit,
     onRequestDefaultDialer: () -> Unit,
@@ -153,6 +158,191 @@ fun MetroSettingsOverlay(
             }
 
             item(key = "div_engine") {
+                HorizontalDivider(color = colors.divider, thickness = 1.dp)
+            }
+
+            // Section: Silent Call Recording (Pure WP8 flat tiles & toggles, zero decorative clutter)
+            item(key = "sec_record") {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "통화 녹음",
+                        color = colors.accent,
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        letterSpacing = 0.6.sp
+                    )
+                    Text(
+                        text = "보관함 열기",
+                        color = colors.textPrimary,
+                        fontSize = 13.sp,
+                        modifier = Modifier
+                            .clickable {
+                                onDismiss()
+                                onOpenRecordings()
+                            }
+                            .padding(vertical = 2.dp)
+                    )
+                }
+            }
+
+            item(key = "record_auto_mode") {
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    Text(
+                        text = "자동 통화 녹음",
+                        color = colors.textPrimary,
+                        fontSize = 18.sp,
+                        fontWeight = FontWeight.Light
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        CallAutoRecordMode.entries.forEach { mode ->
+                            val selected = settings.autoRecordMode == mode
+                            MetroTileSurface(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(38.dp),
+                                backgroundColor = if (selected) colors.accent else colors.surface,
+                                pressedColor = colors.accentDark,
+                                borderColor = if (selected) colors.foreground else colors.divider,
+                                borderWidth = if (selected) 2.dp else 1.dp,
+                                onClick = {
+                                    onUpdateSettings { it.copy(autoRecordMode = mode) }
+                                }
+                            ) {
+                                Text(
+                                    text = mode.label,
+                                    color = if (selected) colors.onAccent else colors.textPrimary,
+                                    fontSize = 13.sp,
+                                    maxLines = 1
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
+            item(key = "record_audio_source") {
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    Text(
+                        text = "오디오 소스",
+                        color = colors.textPrimary,
+                        fontSize = 18.sp,
+                        fontWeight = FontWeight.Light
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    val firstRow = listOf(
+                        CallRecordAudioSource.AUTO,
+                        CallRecordAudioSource.VOICE_RECOGNITION,
+                        CallRecordAudioSource.VOICE_COMMUNICATION
+                    )
+                    val secondRow = listOf(
+                        CallRecordAudioSource.VOICE_CALL,
+                        CallRecordAudioSource.MIC
+                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        firstRow.forEach { src ->
+                            val selected = settings.recordAudioSource == src
+                            MetroTileSurface(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(38.dp),
+                                backgroundColor = if (selected) colors.accent else colors.surface,
+                                pressedColor = colors.accentDark,
+                                borderColor = if (selected) colors.foreground else colors.divider,
+                                borderWidth = if (selected) 2.dp else 1.dp,
+                                onClick = {
+                                    onUpdateSettings { it.copy(recordAudioSource = src) }
+                                }
+                            ) {
+                                Text(
+                                    text = src.label,
+                                    color = if (selected) colors.onAccent else colors.textPrimary,
+                                    fontSize = 13.sp,
+                                    maxLines = 1
+                                )
+                            }
+                        }
+                    }
+                    Spacer(modifier = Modifier.height(6.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        secondRow.forEach { src ->
+                            val selected = settings.recordAudioSource == src
+                            MetroTileSurface(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(38.dp),
+                                backgroundColor = if (selected) colors.accent else colors.surface,
+                                pressedColor = colors.accentDark,
+                                borderColor = if (selected) colors.foreground else colors.divider,
+                                borderWidth = if (selected) 2.dp else 1.dp,
+                                onClick = {
+                                    onUpdateSettings { it.copy(recordAudioSource = src) }
+                                }
+                            ) {
+                                Text(
+                                    text = src.label,
+                                    color = if (selected) colors.onAccent else colors.textPrimary,
+                                    fontSize = 13.sp,
+                                    maxLines = 1
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
+            item(key = "toggle_record_agc") {
+                MetroToggleRow(
+                    title = "상대방 음량 자동 증폭",
+                    subtitle = "수화기 상대방 목소리를 실시간으로 보정합니다",
+                    checked = settings.recordAgcBoostEnabled,
+                    onCheckedChange = { checked ->
+                        onUpdateSettings { it.copy(recordAgcBoostEnabled = checked) }
+                    }
+                )
+            }
+
+            item(key = "record_accessibility_helper") {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "접근성 동시 녹음 도우미",
+                            color = colors.textPrimary,
+                            fontSize = 18.sp,
+                            fontWeight = FontWeight.Light
+                        )
+                        Text(
+                            text = if (accessibilityRecordingEnabled) "활성화됨" else "꺼짐",
+                            color = if (accessibilityRecordingEnabled) colors.accent else colors.textSecondary,
+                            fontSize = 12.sp
+                        )
+                    }
+                    Spacer(modifier = Modifier.width(12.dp))
+                    MetroButton(
+                        label = "설정 열기",
+                        onClick = onOpenAccessibilitySettings
+                    )
+                }
+            }
+
+            item(key = "div_record") {
                 HorizontalDivider(color = colors.divider, thickness = 1.dp)
             }
 

@@ -50,7 +50,10 @@ class DialerRepository(private val context: Context) {
         vibrateOnConnect = prefs.getBoolean(KEY_VIBRATE_ON_CONNECT, true),
         swipeUpToAnswer = prefs.getBoolean(KEY_SWIPE_UP_TO_ANSWER, true),
         groupConsecutiveLogs = prefs.getBoolean(KEY_GROUP_CALL_LOGS, true),
-        highRefreshRateEnabled = prefs.getBoolean(KEY_HIGH_REFRESH_RATE, true)
+        highRefreshRateEnabled = prefs.getBoolean(KEY_HIGH_REFRESH_RATE, true),
+        autoRecordMode = CallAutoRecordMode.fromName(prefs.getString(KEY_AUTO_RECORD_MODE, null)),
+        recordAudioSource = CallRecordAudioSource.fromName(prefs.getString(KEY_RECORD_AUDIO_SOURCE, null)),
+        recordAgcBoostEnabled = prefs.getBoolean(KEY_RECORD_AGC_BOOST, true)
     )
 
     fun saveSettings(settings: DialerSettings) {
@@ -61,6 +64,9 @@ class DialerRepository(private val context: Context) {
             .putBoolean(KEY_SWIPE_UP_TO_ANSWER, settings.swipeUpToAnswer)
             .putBoolean(KEY_GROUP_CALL_LOGS, settings.groupConsecutiveLogs)
             .putBoolean(KEY_HIGH_REFRESH_RATE, settings.highRefreshRateEnabled)
+            .putString(KEY_AUTO_RECORD_MODE, settings.autoRecordMode.name)
+            .putString(KEY_RECORD_AUDIO_SOURCE, settings.recordAudioSource.name)
+            .putBoolean(KEY_RECORD_AGC_BOOST, settings.recordAgcBoostEnabled)
             .apply()
     }
 
@@ -293,6 +299,9 @@ class DialerRepository(private val context: Context) {
         private const val KEY_SWIPE_UP_TO_ANSWER = "pref_swipe_up_to_answer"
         private const val KEY_GROUP_CALL_LOGS = "pref_group_call_logs"
         private const val KEY_HIGH_REFRESH_RATE = "pref_high_refresh_rate"
+        private const val KEY_AUTO_RECORD_MODE = "pref_auto_record_mode"
+        private const val KEY_RECORD_AUDIO_SOURCE = "pref_record_audio_source"
+        private const val KEY_RECORD_AGC_BOOST = "pref_record_agc_boost"
 
         /**
          * Merges consecutive call log entries sharing the same normalized number and call type

@@ -54,7 +54,8 @@ enum class MetroIconType {
     TRASH,
     ADD,
     COPY,
-    BLOCK
+    BLOCK,
+    RECORD
 }
 
 @Composable
@@ -425,6 +426,22 @@ private fun DrawScope.drawMetroGlyph(type: MetroIconType, color: Color, stroke: 
                 style = stroke
             )
             drawLine(color, Offset(6.2f, 6.2f), Offset(17.8f, 17.8f), strokeWidth = stroke.width)
+        }
+
+        MetroIconType.RECORD -> {
+            // Classic WP8 geometric record ring + solid core dot
+            drawCircle(
+                color = color,
+                radius = 8.5f,
+                center = Offset(12f, 12f),
+                style = stroke
+            )
+            drawCircle(
+                color = color,
+                radius = 3.6f,
+                center = Offset(12f, 12f),
+                style = Fill
+            )
         }
     }
 }

@@ -95,6 +95,7 @@ fun InCallScreen(
     onToggleMute: () -> Unit,
     onToggleHold: () -> Unit,
     onToggleBluetooth: () -> Unit,
+    onToggleRecord: () -> Unit = {},
     onSendDtmf: (Char) -> Unit,
     onOpenDialer: () -> Unit
 ) {
@@ -103,6 +104,7 @@ fun InCallScreen(
     val compact = LocalConfiguration.current.screenHeightDp < 480
     var showKeypad by remember { mutableStateOf(initialShowKeypad) }
     var elapsedSeconds by remember(callState.connectedAtMillis) { mutableLongStateOf(0L) }
+    var recordSeconds by remember(callState.recordingStartedAtMillis) { mutableLongStateOf(0L) }
 
     LaunchedEffect(initialShowKeypad) {
         if (initialShowKeypad) showKeypad = true
@@ -115,6 +117,18 @@ fun InCallScreen(
                 elapsedSeconds = ((System.currentTimeMillis() - start) / 1000L).coerceAtLeast(0L)
                 delay(1000L)
             }
+        }
+    }
+
+    LaunchedEffect(callState.isRecording, callState.recordingStartedAtMillis) {
+        val start = callState.recordingStartedAtMillis
+        if (callState.isRecording && start != null) {
+            while (true) {
+                recordSeconds = ((System.currentTimeMillis() - start) / 1000L).coerceAtLeast(0L)
+                delay(1000L)
+            }
+        } else {
+            recordSeconds = 0L
         }
     }
 
@@ -174,7 +188,8 @@ fun InCallScreen(
                         statusText = statusText,
                         topHeaderLabel = topHeaderLabel,
                         showProgressDots = showProgressDots,
-                        nameSize = if (compact) 30.sp else 40.sp
+                        nameSize = if (compact) 30.sp else 40.sp,
+                        onOpenDialer = onOpenDialer
                     )
                 }
 
@@ -193,6 +208,7 @@ fun InCallScreen(
                 ) {
                     CallActions(
                         callState = callState,
+                        recordSeconds = recordSeconds,
                         showKeypad = showKeypad,
                         swipeUpToAnswer = swipeUpToAnswer,
                         onSetKeypad = { showKeypad = it },
@@ -205,8 +221,8 @@ fun InCallScreen(
                         onToggleMute = onToggleMute,
                         onToggleHold = onToggleHold,
                         onToggleBluetooth = onToggleBluetooth,
-                        onSendDtmf = onSendDtmf,
-                        onOpenDialer = onOpenDialer
+                        onToggleRecord = onToggleRecord,
+                        onSendDtmf = onSendDtmf
                     )
                 }
             }
@@ -221,13 +237,15 @@ fun InCallScreen(
                     statusText = statusText,
                     topHeaderLabel = topHeaderLabel,
                     showProgressDots = showProgressDots,
-                    nameSize = 34.sp
+                    nameSize = 34.sp,
+                    onOpenDialer = onOpenDialer
                 )
 
                 Spacer(modifier = Modifier.weight(1f))
 
                 CallActions(
                     callState = callState,
+                    recordSeconds = recordSeconds,
                     showKeypad = showKeypad,
                     swipeUpToAnswer = swipeUpToAnswer,
                     onSetKeypad = { showKeypad = it },
@@ -240,8 +258,8 @@ fun InCallScreen(
                     onToggleMute = onToggleMute,
                     onToggleHold = onToggleHold,
                     onToggleBluetooth = onToggleBluetooth,
-                    onSendDtmf = onSendDtmf,
-                    onOpenDialer = onOpenDialer
+                    onToggleRecord = onToggleRecord,
+                    onSendDtmf = onSendDtmf
                 )
 
                 Spacer(modifier = Modifier.height(6.dp))
@@ -257,19 +275,38 @@ private fun CallerBlock(
     statusText: String,
     topHeaderLabel: String,
     showProgressDots: Boolean,
-    nameSize: TextUnit
+    nameSize: TextUnit,
+    onOpenDialer: () -> Unit
 ) {
     val colors = LocalMetroColors.current
 
     Column(modifier = Modifier.fillMaxWidth()) {
-        Text(
-            text = topHeaderLabel,
-            color = colors.textSecondary,
-            fontSize = 12.sp,
-            fontWeight = FontWeight.Bold,
-            letterSpacing = 1.4.sp,
-            modifier = Modifier.metroTurnstileFeather(index = 0, triggerKey = "incall_open")
-        )
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .metroTurnstileFeather(index = 0, triggerKey = "incall_open"),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = topHeaderLabel,
+                color = colors.textSecondary,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Bold,
+                letterSpacing = 1.4.sp
+            )
+            if (callState.status != CallStatus.RINGING) {
+                Text(
+                    text = "다이얼러",
+                    color = colors.accent,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier
+                        .clickable(onClick = onOpenDialer)
+                        .padding(vertical = 2.dp, horizontal = 4.dp)
+                )
+            }
+        }
 
         Spacer(modifier = Modifier.height(14.dp))
 
@@ -364,6 +401,7 @@ private fun CallerBlock(
 @Composable
 private fun CallActions(
     callState: ActiveCallUiState,
+    recordSeconds: Long,
     showKeypad: Boolean,
     swipeUpToAnswer: Boolean,
     onSetKeypad: (Boolean) -> Unit,
@@ -376,8 +414,8 @@ private fun CallActions(
     onToggleMute: () -> Unit,
     onToggleHold: () -> Unit,
     onToggleBluetooth: () -> Unit,
-    onSendDtmf: (Char) -> Unit,
-    onOpenDialer: () -> Unit
+    onToggleRecord: () -> Unit,
+    onSendDtmf: (Char) -> Unit
 ) {
     val colors = LocalMetroColors.current
     val scope = rememberCoroutineScope()
@@ -774,12 +812,13 @@ private fun CallActions(
                             modifier = Modifier.weight(1f)
                         )
                         InCallMetroTile(
-                            icon = MetroIconType.PERSON,
-                            label = "다이얼러",
-                            active = false,
+                            icon = MetroIconType.RECORD,
+                            label = if (callState.isRecording) PhoneFormatUtil.formatCallTimer(recordSeconds) else "녹음",
+                            active = callState.isRecording,
+                            activeBgOverride = colors.endCallRed,
                             featherIndex = 8,
                             tileHeight = tileHeight,
-                            onClick = onOpenDialer,
+                            onClick = onToggleRecord,
                             modifier = Modifier.weight(1f)
                         )
                     }
@@ -827,14 +866,16 @@ private fun InCallMetroTile(
     featherIndex: Int,
     tileHeight: Dp,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    activeBgOverride: Color? = null
 ) {
     val colors = LocalMetroColors.current
+    val activeBg = activeBgOverride ?: colors.accent
     MetroTileSurface(
         modifier = modifier
             .height(tileHeight)
             .metroTurnstileFeather(index = featherIndex, triggerKey = "incall_open"),
-        backgroundColor = if (active) colors.accent else colors.surface,
+        backgroundColor = if (active) activeBg else colors.surface,
         pressedColor = if (active) colors.accentDark else colors.accent,
         borderColor = if (active) colors.foreground else colors.divider,
         borderWidth = if (active) MetroSpec.BORDER_THICKNESS else 1.dp,

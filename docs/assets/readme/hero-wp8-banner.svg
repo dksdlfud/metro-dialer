@@ -1,4 +1,4 @@
-﻿<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 340" width="1200" height="340" role="img" aria-label="MetroDialer v1.6.0 Windows Phone 8.1 Hero Banner">
+﻿<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 340" width="1200" height="340" role="img" aria-label="MetroDialer v1.7.0 Windows Phone 8.1 Hero Banner">
   <defs>
     <style>
       .f-sans { font-family: 'Segoe UI', 'Malgun Gothic', 'Apple SD Gothic Neo', -apple-system, sans-serif; }
@@ -25,13 +25,13 @@
 
   <text x="52" y="148" class="f-light" font-size="72" fill="#FFFFFF" letter-spacing="-1.5">메트로 전화</text>
 
-  <text x="56" y="186" class="f-sans" font-size="22" fill="#A8A8A8" font-weight="300">MetroDialer v1.6.0  /  Android Native Phone Dialer</text>
+  <text x="56" y="186" class="f-sans" font-size="22" fill="#A8A8A8" font-weight="300">MetroDialer v1.7.0  /  Android Native Phone Dialer</text>
 
   <!-- WP8 Flat Spec Micro-Tiles Row -->
   <g transform="translate(56, 218)">
     <!-- Tile 1: Version & Size -->
     <rect x="0" y="0" width="136" height="68" fill="#109E3A"/>
-    <text x="14" y="34" class="f-light" font-size="26" fill="#FFFFFF">1.16 MB</text>
+    <text x="14" y="34" class="f-light" font-size="26" fill="#FFFFFF">1.18 MB</text>
     <text x="14" y="55" class="f-sans" font-size="11.5" fill="#DDFCE4">R8 초경량 APK</text>
 
     <!-- Tile 2: Min Android -->

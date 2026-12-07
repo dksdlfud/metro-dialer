@@ -1,14 +1,18 @@
 package com.metrodialer.app.telecom
 
+import android.Manifest
 import android.content.Intent
 import android.os.Build
 import android.os.Bundle
 import android.os.PowerManager
 import android.view.WindowManager
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -69,6 +73,18 @@ class InCallActivity : ComponentActivity() {
         setContent {
             val callState by CallManager.activeCall.collectAsStateWithLifecycle()
             val showKeypadRequested by requestedKeypad
+            val recordPermLauncher = rememberLauncherForActivityResult(
+                contract = ActivityResultContracts.RequestPermission()
+            ) { granted ->
+                if (granted) {
+                    val ok = CallManager.toggleRecording(this@InCallActivity)
+                    if (!ok) {
+                        Toast.makeText(this@InCallActivity, "녹음을 시작할 수 없습니다.", Toast.LENGTH_SHORT).show()
+                    }
+                } else {
+                    Toast.makeText(this@InCallActivity, "통화 녹음을 위해 마이크 권한이 필요합니다.", Toast.LENGTH_SHORT).show()
+                }
+            }
 
             LaunchedEffect(callState) {
                 val state = callState
@@ -105,6 +121,16 @@ class InCallActivity : ComponentActivity() {
                     onToggleMute = { CallManager.toggleMute() },
                     onToggleHold = { CallManager.toggleHold() },
                     onToggleBluetooth = { CallManager.toggleBluetooth() },
+                    onToggleRecord = {
+                        if (!CallRecorderEngine.hasRecordPermission(this@InCallActivity)) {
+                            recordPermLauncher.launch(Manifest.permission.RECORD_AUDIO)
+                        } else {
+                            val ok = CallManager.toggleRecording(this@InCallActivity)
+                            if (!ok) {
+                                Toast.makeText(this@InCallActivity, "녹음을 시작할 수 없습니다.", Toast.LENGTH_SHORT).show()
+                            }
+                        }
+                    },
                     onSendDtmf = { digit ->
                         dtmfPlayer.playDigit(digit)
                         CallManager.sendDtmf(digit)

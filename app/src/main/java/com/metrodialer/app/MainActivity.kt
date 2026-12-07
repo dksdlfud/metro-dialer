@@ -18,6 +18,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
@@ -31,6 +32,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
@@ -364,7 +366,12 @@ private fun MetroDialerRoot(
             .fillMaxSize()
             .background(colors.background)
     ) {
-        Column(modifier = Modifier.fillMaxSize()) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .navigationBarsPadding()
+                .padding(bottom = MetroSpec.APP_BAR_HEIGHT)
+        ) {
             if (hasActiveCall && activeCallLabel != null) {
                 Row(
                     modifier = Modifier
@@ -533,101 +540,104 @@ private fun MetroDialerRoot(
                     modifier = Modifier.padding(horizontal = MetroSpec.PAGE_PAD, vertical = 4.dp)
                 )
             }
-
-            Box(modifier = Modifier.fillMaxWidth()) {
-                val barActions = buildList {
-                    // The keypad is always on screen in two-pane mode, so no keypad shortcut is needed.
-                    if (!twoPane) {
-                        add(
-                            MetroAppBarAction(
-                                icon = MetroIconType.DIALPAD,
-                                label = "키패드",
-                                active = pivotState.currentPage == 0,
-                                onClick = { pivotState.flyToPage(0) }
-                            )
-                        )
-                    }
-                    add(
-                        MetroAppBarAction(
-                            icon = MetroIconType.SEARCH,
-                            label = "검색",
-                            active = pivotState.currentPage == contactsPage && contactsSearchVisible,
-                            onClick = {
-                                if (pivotState.currentPage != contactsPage) {
-                                    contactsSearchVisible = true
-                                    pivotState.flyToPage(contactsPage)
-                                } else {
-                                    contactsSearchVisible = !contactsSearchVisible
-                                }
-                            }
-                        )
-                    )
-                    add(
-                        MetroAppBarAction(
-                            icon = MetroIconType.PERSON_ADD,
-                            label = "새 연락처",
-                            onClick = { openAddContact(uiState.dialedNumber) }
-                        )
-                    )
-                    add(
-                        MetroAppBarAction(
-                            icon = MetroIconType.PALETTE,
-                            label = "테마",
-                            onClick = { showAccentPicker = true }
-                        )
-                    )
-                }
-
-                val barMenuItems = listOf(
-                    MetroAppBarMenuItem(
-                        label = "통화 및 차단 설정",
-                        subtitle = "진동, 터치음, 위로 밀어 받기, 스팸 차단",
-                        onClick = { showSettingsOverlay = true }
-                    ),
-                    MetroAppBarMenuItem(
-                        label = "앱 업데이트 확인 (v$appVersion)",
-                        onClick = { showUpdateOverlay = true }
-                    ),
-                    MetroAppBarMenuItem(
-                        label = "기본 전화 앱 설정",
-                        onClick = requestDefaultDialer
-                    ),
-                    MetroAppBarMenuItem(
-                        label = "권한 설정",
-                        onClick = requestDialerPermissions
-                    ),
-                    MetroAppBarMenuItem(
-                        label = "배경 모드 (${uiState.themeMode.displayName})",
-                        onClick = { viewModel.toggleThemeMode() }
-                    ),
-                    MetroAppBarMenuItem(
-                        label = "테마 및 액센트",
-                        onClick = { showAccentPicker = true }
-                    )
-                )
-
-                MetroApplicationBar(
-                    actions = barActions,
-                    menuItems = barMenuItems,
-                    expanded = appBarExpanded,
-                    onSetExpanded = { appBarExpanded = it }
-                )
-            }
         }
 
-        if (appBarExpanded) {
+        // Full-screen scrim rendered BEHIND the bottom Application Bar so menu items are never overlapped or clipped!
+        AnimatedVisibility(
+            visible = appBarExpanded,
+            enter = fadeIn(tween(150)),
+            exit = fadeOut(tween(120))
+        ) {
             Box(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(bottom = 320.dp)
                     .fillMaxSize()
-                    .background(colors.background.copy(alpha = 0.45f))
+                    .background(Color.Black.copy(alpha = 0.52f))
                     .clickable(
                         interactionSource = remember { MutableInteractionSource() },
                         indication = null
                     ) { appBarExpanded = false }
             )
         }
+
+        // Authentic WP8.1 bottom overlay Application Bar (expands upward cleanly without squishing content)
+        val barActions = buildList {
+            // The keypad is always on screen in two-pane mode, so no keypad shortcut is needed.
+            if (!twoPane) {
+                add(
+                    MetroAppBarAction(
+                        icon = MetroIconType.DIALPAD,
+                        label = "키패드",
+                        active = pivotState.currentPage == 0,
+                        onClick = { pivotState.flyToPage(0) }
+                    )
+                )
+            }
+            add(
+                MetroAppBarAction(
+                    icon = MetroIconType.SEARCH,
+                    label = "검색",
+                    active = pivotState.currentPage == contactsPage && contactsSearchVisible,
+                    onClick = {
+                        if (pivotState.currentPage != contactsPage) {
+                            contactsSearchVisible = true
+                            pivotState.flyToPage(contactsPage)
+                        } else {
+                            contactsSearchVisible = !contactsSearchVisible
+                        }
+                    }
+                )
+            )
+            add(
+                MetroAppBarAction(
+                    icon = MetroIconType.PERSON_ADD,
+                    label = "새 연락처",
+                    onClick = { openAddContact(uiState.dialedNumber) }
+                )
+            )
+            add(
+                MetroAppBarAction(
+                    icon = MetroIconType.PALETTE,
+                    label = "테마",
+                    onClick = { showAccentPicker = true }
+                )
+            )
+        }
+
+        val barMenuItems = listOf(
+            MetroAppBarMenuItem(
+                label = "통화 및 차단 설정",
+                subtitle = "진동, 터치음, 위로 밀어 받기, 스팸 차단",
+                onClick = { showSettingsOverlay = true }
+            ),
+            MetroAppBarMenuItem(
+                label = "앱 업데이트 확인 (v$appVersion)",
+                onClick = { showUpdateOverlay = true }
+            ),
+            MetroAppBarMenuItem(
+                label = "기본 전화 앱 설정",
+                onClick = requestDefaultDialer
+            ),
+            MetroAppBarMenuItem(
+                label = "권한 설정",
+                onClick = requestDialerPermissions
+            ),
+            MetroAppBarMenuItem(
+                label = "배경 모드 (${uiState.themeMode.displayName})",
+                onClick = { viewModel.toggleThemeMode() }
+            ),
+            MetroAppBarMenuItem(
+                label = "테마 및 액센트",
+                onClick = { showAccentPicker = true }
+            )
+        )
+
+        MetroApplicationBar(
+            actions = barActions,
+            menuItems = barMenuItems,
+            expanded = appBarExpanded,
+            onSetExpanded = { appBarExpanded = it },
+            modifier = Modifier.align(Alignment.BottomCenter)
+        )
 
         AnimatedVisibility(
             visible = showAccentPicker,

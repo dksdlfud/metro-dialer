@@ -22,11 +22,14 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
@@ -49,6 +52,7 @@ import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -236,6 +240,9 @@ fun MetroApplicationBar(
     modifier: Modifier = Modifier
 ) {
     val colors = LocalMetroColors.current
+    val screenHeightDp = LocalConfiguration.current.screenHeightDp
+    val maxDrawerHeight = (screenHeightDp * 0.58f).dp.coerceAtLeast(160.dp)
+    val menuScrollState = rememberScrollState()
     var dragAccum by remember { mutableFloatStateOf(0f) }
 
     BackHandler(enabled = expanded) {
@@ -263,15 +270,18 @@ fun MetroApplicationBar(
                 )
             }
     ) {
-        // Primary 54dp icon row
+        // Primary 54dp icon row (reserves horizontal space for top-right "..." dots so buttons never collide)
         Box(
             modifier = Modifier
                 .fillMaxWidth()
+                .heightIn(min = MetroSpec.APP_BAR_HEIGHT)
                 .padding(top = 8.dp, bottom = 8.dp)
         ) {
             Row(
-                modifier = Modifier.align(Alignment.Center),
-                horizontalArrangement = Arrangement.spacedBy(24.dp),
+                modifier = Modifier
+                    .align(Alignment.Center)
+                    .padding(horizontal = 44.dp),
+                horizontalArrangement = Arrangement.spacedBy(18.dp),
                 verticalAlignment = Alignment.Top
             ) {
                 actions.forEach { action ->
@@ -286,7 +296,7 @@ fun MetroApplicationBar(
                                     action.onClick()
                                 }
                             )
-                            .padding(horizontal = 4.dp)
+                            .padding(horizontal = 2.dp)
                     ) {
                         Box(
                             modifier = Modifier
@@ -317,6 +327,7 @@ fun MetroApplicationBar(
                                 color = colors.textPrimary,
                                 fontSize = 10.5.sp,
                                 fontWeight = FontWeight.Medium,
+                                maxLines = 1,
                                 modifier = Modifier.padding(top = 5.dp)
                             )
                         }
@@ -328,7 +339,7 @@ fun MetroApplicationBar(
             Box(
                 modifier = Modifier
                     .align(Alignment.TopEnd)
-                    .size(width = 60.dp, height = 38.dp)
+                    .size(width = 56.dp, height = 38.dp)
                     .clickable(
                         interactionSource = remember { MutableInteractionSource() },
                         indication = null,
@@ -356,7 +367,7 @@ fun MetroApplicationBar(
             }
         }
 
-        // Expandable WP8 Menu Drawer (Light typography + 3D Tilt rows)
+        // Expandable WP8 Menu Drawer (Scrollable + max-height capped so items never clip on any screen!)
         AnimatedVisibility(
             visible = expanded,
             enter = fadeIn(tween(150)) + expandVertically(tween(190)),
@@ -366,40 +377,54 @@ fun MetroApplicationBar(
                 modifier = Modifier
                     .fillMaxWidth()
                     .background(colors.chrome)
-                    .padding(top = 4.dp, bottom = 18.dp)
             ) {
-                menuItems.forEach { item ->
-                    Metro3DTiltBox(
-                        modifier = Modifier.fillMaxWidth(),
-                        backgroundColor = Color.Transparent,
-                        pressedColor = colors.accent.copy(alpha = 0.25f),
-                        contentAlignment = Alignment.CenterStart,
-                        onClick = {
-                            onSetExpanded(false)
-                            item.onClick()
-                        }
-                    ) {
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 20.dp, vertical = 10.dp)
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(1.dp)
+                        .background(colors.divider)
+                )
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(max = maxDrawerHeight)
+                        .verticalScroll(menuScrollState)
+                        .padding(top = 4.dp, bottom = 14.dp)
+                ) {
+                    menuItems.forEach { item ->
+                        Metro3DTiltBox(
+                            modifier = Modifier.fillMaxWidth(),
+                            backgroundColor = Color.Transparent,
+                            pressedColor = colors.accent.copy(alpha = 0.25f),
+                            contentAlignment = Alignment.CenterStart,
+                            onClick = {
+                                onSetExpanded(false)
+                                item.onClick()
+                            }
                         ) {
-                            Text(
-                                text = item.label,
-                                color = colors.textPrimary,
-                                fontSize = 22.sp,
-                                fontWeight = FontWeight.Light,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                            if (item.subtitle != null) {
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 20.dp, vertical = 9.dp)
+                            ) {
                                 Text(
-                                    text = item.subtitle,
-                                    color = colors.textSecondary,
-                                    fontSize = 12.sp,
-                                    maxLines = 1,
+                                    text = item.label,
+                                    color = colors.textPrimary,
+                                    fontSize = 20.sp,
+                                    fontWeight = FontWeight.Light,
+                                    maxLines = 2,
                                     overflow = TextOverflow.Ellipsis
                                 )
+                                if (item.subtitle != null) {
+                                    Spacer(modifier = Modifier.height(2.dp))
+                                    Text(
+                                        text = item.subtitle,
+                                        color = colors.textSecondary,
+                                        fontSize = 12.sp,
+                                        maxLines = 2,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
                             }
                         }
                     }

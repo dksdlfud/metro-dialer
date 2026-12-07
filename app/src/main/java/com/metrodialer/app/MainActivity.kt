@@ -63,7 +63,6 @@ import com.metrodialer.app.telecom.CallRecorderEngine
 import com.metrodialer.app.telecom.InCallActivity
 import com.metrodialer.app.telecom.MetroRecordingAccessibilityService
 import com.metrodialer.app.ui.adaptive.rememberAdaptiveSpec
-import com.metrodialer.app.ui.components.MetroAccentPickerOverlay
 import com.metrodialer.app.ui.components.MetroAppBarAction
 import com.metrodialer.app.ui.components.MetroAppBarMenuItem
 import com.metrodialer.app.ui.components.MetroApplicationBar
@@ -240,8 +239,7 @@ private fun MetroDialerRoot(
     val contactsPage = if (twoPane) 1 else 2
 
     var appBarExpanded by remember { mutableStateOf(false) }
-    var showAccentPicker by remember { mutableStateOf(false) }
-    var showSettingsOverlay by remember { mutableStateOf(false) }
+    var settingsTabOpen by remember { mutableStateOf<Int?>(null) }
     var showRecordingsOverlay by remember { mutableStateOf(false) }
     var showUpdateOverlay by remember { mutableStateOf(false) }
     var contactsSearchVisible by remember { mutableStateOf(false) }
@@ -628,7 +626,7 @@ private fun MetroDialerRoot(
                 MetroAppBarAction(
                     icon = MetroIconType.PALETTE,
                     label = "테마",
-                    onClick = { showAccentPicker = true }
+                    onClick = { settingsTabOpen = 3 }
                 )
             )
         }
@@ -639,28 +637,16 @@ private fun MetroDialerRoot(
                 onClick = { showRecordingsOverlay = true }
             ),
             MetroAppBarMenuItem(
-                label = "통화 및 차단 설정",
-                onClick = { showSettingsOverlay = true }
-            ),
-            MetroAppBarMenuItem(
-                label = "앱 업데이트 확인 (v$appVersion)",
-                onClick = { showUpdateOverlay = true }
-            ),
-            MetroAppBarMenuItem(
-                label = "기본 전화 앱 설정",
-                onClick = requestDefaultDialer
-            ),
-            MetroAppBarMenuItem(
-                label = "권한 설정",
-                onClick = requestDialerPermissions
+                label = "설정",
+                onClick = { settingsTabOpen = 0 }
             ),
             MetroAppBarMenuItem(
                 label = "배경 모드 (${uiState.themeMode.displayName})",
                 onClick = { viewModel.toggleThemeMode() }
             ),
             MetroAppBarMenuItem(
-                label = "테마 및 액센트",
-                onClick = { showAccentPicker = true }
+                label = "업데이트 확인 (v$appVersion)",
+                onClick = { showUpdateOverlay = true }
             )
         )
 
@@ -673,27 +659,16 @@ private fun MetroDialerRoot(
         )
 
         AnimatedVisibility(
-            visible = showAccentPicker,
-            enter = fadeIn(),
-            exit = fadeOut()
-        ) {
-            MetroAccentPickerOverlay(
-                currentAccent = uiState.accent,
-                currentThemeMode = uiState.themeMode,
-                onSelectAccent = { viewModel.setAccent(it) },
-                onSelectThemeMode = { viewModel.setThemeMode(it) },
-                onOpenUpdateCheck = { showUpdateOverlay = true },
-                onDismiss = { showAccentPicker = false }
-            )
-        }
-
-        AnimatedVisibility(
-            visible = showSettingsOverlay,
+            visible = settingsTabOpen != null,
             enter = fadeIn(),
             exit = fadeOut()
         ) {
             MetroSettingsOverlay(
+                initialTab = settingsTabOpen ?: 0,
                 settings = uiState.settings,
+                currentAccent = uiState.accent,
+                currentThemeMode = uiState.themeMode,
+                isDefaultDialer = isDefaultDialer,
                 refreshInfo = refreshInfo,
                 accessibilityRecordingEnabled = accessibilityRecordingEnabled,
                 blockingSupported = uiState.blockingSupported,
@@ -708,6 +683,8 @@ private fun MetroDialerRoot(
                         requestDialerPermissions()
                     }
                 },
+                onSelectAccent = { viewModel.setAccent(it) },
+                onSelectThemeMode = { viewModel.setThemeMode(it) },
                 onOpenRecordings = { showRecordingsOverlay = true },
                 onOpenAccessibilitySettings = {
                     try {
@@ -735,8 +712,9 @@ private fun MetroDialerRoot(
                     }
                 },
                 onRequestDefaultDialer = requestDefaultDialer,
+                onRequestPermissions = requestDialerPermissions,
                 onOpenUpdateCheck = { showUpdateOverlay = true },
-                onDismiss = { showSettingsOverlay = false }
+                onDismiss = { settingsTabOpen = null }
             )
         }
 

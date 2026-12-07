@@ -23,12 +23,12 @@
     el.classList.remove("hidden");
   };
 
-  setText("metaVersion", "v" + (cfg.version || "1.7.0"));
+  setText("metaVersion", "v" + (cfg.version || "1.7.1"));
   setText("metaSize", cfg.apkSize || "1.18 MB");
   setText("metaAndroid", cfg.minAndroid || "Android 6.0 이상");
-  setText("changelogVer", `v${cfg.version || "1.7.0"} 주요 업데이트`);
+  setText("changelogVer", `v${cfg.version || "1.7.1"} 주요 업데이트`);
   setText("changelogDate", cfg.releaseDate || "2026-12-07");
-  const dlSub = `v${cfg.version || "1.7.0"} (${cfg.apkSize || "1.18 MB"})`;
+  const dlSub = `v${cfg.version || "1.7.1"} (${cfg.apkSize || "1.18 MB"})`;
   setText("downloadSub", dlSub);
   setText("downloadSubInstall", dlSub);
 

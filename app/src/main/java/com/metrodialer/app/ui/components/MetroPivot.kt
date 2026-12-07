@@ -104,6 +104,10 @@ class MetroPivotState(
     internal var epxPx: Float = 2.5f
 
     private var animJob: Job? = null
+    // Pre-allocated Animatables reused across all swipes/taps for zero GC churn at 185Hz
+    private val panAnim = Animatable(0f)
+    private val headerAnim = Animatable(0f)
+    private val contentAnim = Animatable(0f)
 
     fun ring(i: Int): Int = ((i % pageCount) + pageCount) % pageCount
 
@@ -172,15 +176,12 @@ class MetroPivotState(
         animJob?.cancel()
         isAnimating = true
         animJob = scope.launch {
-            val anim = Animatable(from)
-            anim.animateTo(
+            panAnim.snapTo(from)
+            panAnim.animateTo(
                 targetValue = to,
                 animationSpec = tween(
                     durationMillis = durationMs,
-                    easing = { t ->
-                        val u = 1f - t
-                        1f - u * u * u // Exact WP8 EaseOut cubic
-                    }
+                    easing = MetroCurves.EASE_OUT_CUBIC
                 )
             ) {
                 applyPan(value)
@@ -225,10 +226,10 @@ class MetroPivotState(
         val inPx = 20f * epxPx
 
         animJob = scope.launch {
-            // Header glide (850ms KeySpline)
+            // Header glide (850ms 1024-LUT KeySpline)
             val headerJob = launch {
-                val hAnim = Animatable(0f)
-                hAnim.animateTo(
+                headerAnim.snapTo(0f)
+                headerAnim.animateTo(
                     targetValue = 1f,
                     animationSpec = tween(durationMillis = 850, easing = MetroCurves.FLY_SPLINE)
                 ) {
@@ -239,8 +240,8 @@ class MetroPivotState(
             }
 
             // Fly-out (83ms)
-            val outAnim = Animatable(0f)
-            outAnim.animateTo(
+            contentAnim.snapTo(0f)
+            contentAnim.animateTo(
                 targetValue = 1f,
                 animationSpec = tween(durationMillis = 83, easing = LinearEasing)
             ) {
@@ -255,9 +256,9 @@ class MetroPivotState(
             contentTranslationXPx = inPx
             contentAlpha = 0f
 
-            // Fly-in (767ms KeySpline, fade 333ms)
-            val inAnim = Animatable(0f)
-            inAnim.animateTo(
+            // Fly-in (767ms 1024-LUT KeySpline, fade 333ms)
+            contentAnim.snapTo(0f)
+            contentAnim.animateTo(
                 targetValue = 1f,
                 animationSpec = tween(durationMillis = 767, easing = LinearEasing)
             ) {

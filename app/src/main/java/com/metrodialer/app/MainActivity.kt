@@ -53,6 +53,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.metrodialer.app.engine.DisplayRefreshInfo
+import com.metrodialer.app.engine.MetroRefreshEngine
 import com.metrodialer.app.telecom.CallManager
 import com.metrodialer.app.telecom.CallNotificationManager
 import com.metrodialer.app.telecom.CallPlacementResult
@@ -86,6 +88,9 @@ class MainActivity : ComponentActivity() {
     private lateinit var dtmfTonePlayer: DtmfTonePlayer
     private val isDefaultDialerState = mutableStateOf(false)
     private val canFullScreenIntentState = mutableStateOf(true)
+    private val refreshInfoState = mutableStateOf(
+        DisplayRefreshInfo(activeHz = 60f, maxSupportedHz = 60f, targetHz = 60f, highRefreshEnabled = true)
+    )
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -99,6 +104,14 @@ class MainActivity : ComponentActivity() {
             val activeCall by CallManager.activeCall.collectAsStateWithLifecycle()
             val isDefaultDialer by isDefaultDialerState
             val canFullScreenIntent by canFullScreenIntentState
+            val refreshInfo by refreshInfoState
+
+            LaunchedEffect(uiState.settings.highRefreshRateEnabled) {
+                refreshInfoState.value = MetroRefreshEngine.applyToActivity(
+                    this@MainActivity,
+                    uiState.settings.highRefreshRateEnabled
+                )
+            }
 
             LaunchedEffect(uiState.themeMode) {
                 val isDark = uiState.themeMode == MetroThemeMode.DARK
@@ -122,6 +135,7 @@ class MainActivity : ComponentActivity() {
             MetroTheme(accent = uiState.accent, themeMode = uiState.themeMode) {
                 MetroDialerRoot(
                     uiState = uiState,
+                    refreshInfo = refreshInfo,
                     isDefaultDialer = isDefaultDialer,
                     canFullScreenIntent = canFullScreenIntent,
                     onRefreshDialerStatus = { refreshSystemDialerStatus() },
@@ -151,6 +165,10 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         refreshSystemDialerStatus()
+        refreshInfoState.value = MetroRefreshEngine.applyToActivity(
+            this,
+            viewModel.uiState.value.settings.highRefreshRateEnabled
+        )
         viewModel.refreshAll()
     }
 
@@ -192,6 +210,7 @@ private class DialerActions(
 @Composable
 private fun MetroDialerRoot(
     uiState: DialerUiState,
+    refreshInfo: DisplayRefreshInfo,
     isDefaultDialer: Boolean,
     canFullScreenIntent: Boolean,
     onRefreshDialerStatus: () -> Unit,
@@ -661,6 +680,7 @@ private fun MetroDialerRoot(
         ) {
             MetroSettingsOverlay(
                 settings = uiState.settings,
+                refreshInfo = refreshInfo,
                 blockingSupported = uiState.blockingSupported,
                 blockedNumbers = uiState.blockedNumbers,
                 appVersion = appVersion,

@@ -15,6 +15,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.metrodialer.app.MainActivity
 import com.metrodialer.app.data.DialerRepository
+import com.metrodialer.app.engine.MetroRefreshEngine
 import com.metrodialer.app.ui.theme.MetroTheme
 import com.metrodialer.app.ui.theme.MetroThemeMode
 import com.metrodialer.app.util.DtmfTonePlayer
@@ -36,6 +37,7 @@ class InCallActivity : ComponentActivity() {
         val themeMode = repo.loadThemeMode()
         val settings = repo.loadSettings()
         val isDark = themeMode == MetroThemeMode.DARK
+        MetroRefreshEngine.applyToActivity(this, settings.highRefreshRateEnabled)
 
         enableEdgeToEdge(
             statusBarStyle = if (isDark) {
@@ -174,6 +176,8 @@ class InCallActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
+        val settings = DialerRepository(applicationContext).loadSettings()
+        MetroRefreshEngine.applyToActivity(this, settings.highRefreshRateEnabled)
         CallManager.activeCall.value?.let { updateProximityWakeLock(it) }
     }
 

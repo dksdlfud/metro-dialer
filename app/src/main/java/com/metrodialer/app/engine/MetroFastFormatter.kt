@@ -65,7 +65,7 @@ object MetroFastFormatter {
     }
 
     /**
-     * Single-pass stack-buffer Korean phone number formatter.
+     * Single-pass stack-buffer Korean phone number formatter (JVM escape-analysis friendly).
      * Produces identical output to legacy PhoneFormatUtil while cutting allocations by >70%.
      */
     fun formatKoreanPhoneNumber(raw: String): String {

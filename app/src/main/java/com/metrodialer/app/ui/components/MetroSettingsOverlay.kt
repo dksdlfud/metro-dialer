@@ -37,12 +37,14 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.metrodialer.app.data.BlockedNumberItem
 import com.metrodialer.app.data.DialerSettings
+import com.metrodialer.app.engine.DisplayRefreshInfo
 import com.metrodialer.app.ui.icons.MetroIcon
 import com.metrodialer.app.ui.icons.MetroIconType
 import com.metrodialer.app.ui.motion.metroSwivelIn
 import com.metrodialer.app.ui.theme.LocalMetroColors
 import com.metrodialer.app.ui.theme.MetroSpec
 import com.metrodialer.app.util.PhoneFormatUtil
+import java.util.Locale
 
 /**
  * Full-Screen Windows Phone 8.1 Call & Block Settings Overlay:
@@ -54,6 +56,7 @@ import com.metrodialer.app.util.PhoneFormatUtil
 @Composable
 fun MetroSettingsOverlay(
     settings: DialerSettings,
+    refreshInfo: DisplayRefreshInfo,
     blockingSupported: Boolean,
     blockedNumbers: List<BlockedNumberItem>,
     appVersion: String,
@@ -122,6 +125,37 @@ fun MetroSettingsOverlay(
                 .weight(1f),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
+            item(key = "sec_engine") {
+                Text(
+                    text = "고속 렌더링 엔진",
+                    color = colors.accent,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    letterSpacing = 0.6.sp
+                )
+            }
+
+            item(key = "toggle_high_refresh") {
+                val budgetStr = String.format(Locale.US, "%.2f", refreshInfo.frameBudgetMs)
+                val hwNote = if (refreshInfo.maxSupportedHzRounded >= 90) {
+                    "현재 화면 최대 ${refreshInfo.maxSupportedHzRounded}Hz 지원 (프레임 예산 ${budgetStr}ms)"
+                } else {
+                    "최대 185Hz 디스플레이 자동 잠금 해제 (현재 화면 ${refreshInfo.activeHzRounded}Hz)"
+                }
+                MetroToggleRow(
+                    title = "185Hz 고주사율 고속 엔진",
+                    subtitle = hwNote,
+                    checked = settings.highRefreshRateEnabled,
+                    onCheckedChange = { checked ->
+                        onUpdateSettings { it.copy(highRefreshRateEnabled = checked) }
+                    }
+                )
+            }
+
+            item(key = "div_engine") {
+                HorizontalDivider(color = colors.divider, thickness = 1.dp)
+            }
+
             // Section 1: Call & Keypad convenience toggles
             item(key = "sec_call") {
                 Text(
@@ -342,7 +376,7 @@ fun MetroSettingsOverlay(
                             fontWeight = FontWeight.Light
                         )
                         Text(
-                            text = "MetroCore 엔진 / 완전 무료 오픈소스",
+                            text = "MetroCore 185Hz 엔진 / 완전 무료 오픈소스",
                             color = colors.textSecondary,
                             fontSize = 12.sp
                         )

@@ -1,5 +1,6 @@
 package com.metrodialer.app
 
+import androidx.compose.animation.core.CubicBezierEasing
 import com.metrodialer.app.data.ContactItem
 import com.metrodialer.app.data.T9MatchResult
 import com.metrodialer.app.engine.MetroFastFormatter
@@ -290,24 +291,40 @@ class EngineBenchmarkTest {
 
         // Benchmark 5: WP8 Motion Curve Easing (2,000,000 frame evaluations)
         val oldEaseStart = System.nanoTime()
-        repeat(2_000_000) { i -> sink += LegacyV130.expEaseOut6((i and 255) / 255f) }
+        repeat(2_000_000) { i -> sink += LegacyV130.expEaseOut6((i and 1023) / 1023f) }
         val oldEaseMs = (System.nanoTime() - oldEaseStart) / 1_000_000.0
 
         val newEaseStart = System.nanoTime()
-        repeat(2_000_000) { i -> sink += MetroCurves.EASE_OUT_6.transform((i and 255) / 255f) }
+        repeat(2_000_000) { i -> sink += MetroCurves.EASE_OUT_6.transform((i and 1023) / 1023f) }
         val newEaseMs = (System.nanoTime() - newEaseStart) / 1_000_000.0
 
-        println("================ METROCORE HEAD-TO-HEAD BENCHMARK ================")
+        // Benchmark 6: 185Hz CubicBezier FlySpline (2,000,000 evaluations: Compose CubicBezierEasing vs 1024-LUT)
+        val legacyBezier = CubicBezierEasing(0.1f, 0.9f, 0.2f, 1.0f)
+        repeat(4000) { i ->
+            legacyBezier.transform((i and 1023) / 1023f)
+            MetroCurves.FLY_SPLINE.transform((i and 1023) / 1023f)
+        }
+        val oldBezierStart = System.nanoTime()
+        repeat(2_000_000) { i -> sink += legacyBezier.transform((i and 1023) / 1023f) }
+        val oldBezierMs = (System.nanoTime() - oldBezierStart) / 1_000_000.0
+
+        val newBezierStart = System.nanoTime()
+        repeat(2_000_000) { i -> sink += MetroCurves.FLY_SPLINE.transform((i and 1023) / 1023f) }
+        val newBezierMs = (System.nanoTime() - newBezierStart) / 1_000_000.0
+
+        println("================ METROCORE 185HZ HEAD-TO-HEAD BENCHMARK ================")
         println(String.format("Index Build (one-time, 3,000 contacts): %.2f ms", idxBuildMs))
         println(String.format("1. T9 Search (200x3k)   : v1.3.0 = %7.2f ms | MetroCore = %6.2f ms | Speedup = %6.1fx", oldT9Ms, newT9Ms, oldT9Ms / newT9Ms))
         println(String.format("2. Contact Filter(200x3k): v1.3.0 = %7.2f ms | MetroCore = %6.2f ms | Speedup = %6.1fx", oldFiltMs, newFiltMs, oldFiltMs / newFiltMs))
         println(String.format("3. Relative Time (20k)  : v1.3.0 = %7.2f ms | MetroCore = %6.2f ms | Speedup = %6.1fx", oldTimeMs, newTimeMs, oldTimeMs / newTimeMs))
         println(String.format("4. Phone Format (100k)  : v1.3.0 = %7.2f ms | MetroCore = %6.2f ms | Speedup = %6.1fx", oldPhoneMs, newPhoneMs, oldPhoneMs / newPhoneMs))
-        println(String.format("5. Motion Easing (2M)   : v1.3.0 = %7.2f ms | MetroCore = %6.2f ms | Speedup = %6.1fx", oldEaseMs, newEaseMs, oldEaseMs / newEaseMs))
+        println(String.format("5. Exp EaseOut6 (2M)    : v1.3.0 = %7.2f ms | 1024-LUT  = %6.2f ms | Speedup = %6.1fx", oldEaseMs, newEaseMs, oldEaseMs / newEaseMs))
+        println(String.format("6. FlySpline Bezier (2M): Bezier = %7.2f ms | 1024-LUT  = %6.2f ms | Speedup = %6.1fx", oldBezierMs, newBezierMs, oldBezierMs / newBezierMs))
         println("sink=$sink")
         assertTrue(newT9Ms < oldT9Ms)
         assertTrue(newFiltMs < oldFiltMs)
         assertTrue(newTimeMs < oldTimeMs)
         assertTrue(newPhoneMs < oldPhoneMs)
+        assertTrue(newBezierMs < oldBezierMs)
     }
 }

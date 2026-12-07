@@ -80,8 +80,8 @@
       <path d="M18 2 L34 8 L34 20 C34 30 26 36 18 40 C10 36 2 30 2 20 L2 8 Z"/>
       <polyline points="11,20 16,25 26,15"/>
     </g>
-    <text x="22" y="42" class="f-semi" font-size="11.5" fill="#CCFBF9" letter-spacing="1.6">SPAM BLOCK &amp; SPEED</text>
-    <text x="22" y="96" class="f-light" font-size="28" fill="#FFFFFF">OS 스팸 차단 &amp; 27.7배 엔진</text>
-    <text x="22" y="128" class="f-sans" font-size="13.5" fill="#E3FFFE">BlockedNumberContract, MetroCore, 인앱 자동 업데이트</text>
+    <text x="22" y="42" class="f-semi" font-size="11.5" fill="#CCFBF9" letter-spacing="1.6">185HZ METROCORE</text>
+    <text x="22" y="96" class="f-light" font-size="28" fill="#FFFFFF">185Hz 고속 엔진 &amp; 스팸 차단</text>
+    <text x="22" y="128" class="f-sans" font-size="13.5" fill="#E3FFFE">최대 185Hz 자동 잠금 해제, 1024-LUT, OS 스팸 차단</text>
   </g>
 </svg>

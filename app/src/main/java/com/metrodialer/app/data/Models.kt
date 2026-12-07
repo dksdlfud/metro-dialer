@@ -52,7 +52,8 @@ data class DialerSettings(
     val hapticEnabled: Boolean = true,
     val vibrateOnConnect: Boolean = true,
     val swipeUpToAnswer: Boolean = true,
-    val groupConsecutiveLogs: Boolean = true
+    val groupConsecutiveLogs: Boolean = true,
+    val highRefreshRateEnabled: Boolean = true
 )
 
 @Immutable

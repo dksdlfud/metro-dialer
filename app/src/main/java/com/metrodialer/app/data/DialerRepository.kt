@@ -49,7 +49,8 @@ class DialerRepository(private val context: Context) {
         hapticEnabled = prefs.getBoolean(KEY_HAPTIC, true),
         vibrateOnConnect = prefs.getBoolean(KEY_VIBRATE_ON_CONNECT, true),
         swipeUpToAnswer = prefs.getBoolean(KEY_SWIPE_UP_TO_ANSWER, true),
-        groupConsecutiveLogs = prefs.getBoolean(KEY_GROUP_CALL_LOGS, true)
+        groupConsecutiveLogs = prefs.getBoolean(KEY_GROUP_CALL_LOGS, true),
+        highRefreshRateEnabled = prefs.getBoolean(KEY_HIGH_REFRESH_RATE, true)
     )
 
     fun saveSettings(settings: DialerSettings) {
@@ -59,6 +60,7 @@ class DialerRepository(private val context: Context) {
             .putBoolean(KEY_VIBRATE_ON_CONNECT, settings.vibrateOnConnect)
             .putBoolean(KEY_SWIPE_UP_TO_ANSWER, settings.swipeUpToAnswer)
             .putBoolean(KEY_GROUP_CALL_LOGS, settings.groupConsecutiveLogs)
+            .putBoolean(KEY_HIGH_REFRESH_RATE, settings.highRefreshRateEnabled)
             .apply()
     }
 
@@ -290,6 +292,7 @@ class DialerRepository(private val context: Context) {
         private const val KEY_VIBRATE_ON_CONNECT = "pref_vibrate_on_connect"
         private const val KEY_SWIPE_UP_TO_ANSWER = "pref_swipe_up_to_answer"
         private const val KEY_GROUP_CALL_LOGS = "pref_group_call_logs"
+        private const val KEY_HIGH_REFRESH_RATE = "pref_high_refresh_rate"
 
         /**
          * Merges consecutive call log entries sharing the same normalized number and call type

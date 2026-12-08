@@ -40,6 +40,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -74,6 +75,7 @@ import com.metrodialer.app.ui.components.MetroUpdateOverlay
 import com.metrodialer.app.ui.components.rememberMetroPivotState
 import com.metrodialer.app.ui.icons.MetroIcon
 import com.metrodialer.app.ui.icons.MetroIconType
+import com.metrodialer.app.ui.motion.MetroTurnstileOverlayHost
 import com.metrodialer.app.ui.screens.ContactsScreen
 import com.metrodialer.app.ui.screens.KeypadScreen
 import com.metrodialer.app.ui.screens.RecentsScreen
@@ -660,13 +662,17 @@ private fun MetroDialerRoot(
             modifier = Modifier.align(Alignment.BottomCenter)
         )
 
-        AnimatedVisibility(
+        var lastSettingsTab by remember { mutableIntStateOf(0) }
+        if (settingsTabOpen != null) {
+            lastSettingsTab = settingsTabOpen ?: 0
+        }
+
+        MetroTurnstileOverlayHost(
             visible = settingsTabOpen != null,
-            enter = fadeIn(),
-            exit = fadeOut()
+            modifier = Modifier.fillMaxSize()
         ) {
             MetroSettingsOverlay(
-                initialTab = settingsTabOpen ?: 0,
+                initialTab = lastSettingsTab,
                 settings = uiState.settings,
                 currentAccent = uiState.accent,
                 currentThemeMode = uiState.themeMode,
@@ -720,7 +726,7 @@ private fun MetroDialerRoot(
                     if (!requested) {
                         Toast.makeText(
                             context,
-                            "홈 화면 빈 곳을 길게 눌러 위젯에서 WP8 전화 라이브 타일을 추가하세요.",
+                            "홈 화면 빈 곳을 길게 눌러 위젯에서 WP8 전화 타일을 추가하세요.",
                             Toast.LENGTH_LONG
                         ).show()
                     }
@@ -730,20 +736,18 @@ private fun MetroDialerRoot(
             )
         }
 
-        AnimatedVisibility(
+        MetroTurnstileOverlayHost(
             visible = showRecordingsOverlay,
-            enter = fadeIn(),
-            exit = fadeOut()
+            modifier = Modifier.fillMaxSize()
         ) {
             MetroRecordingsOverlay(
                 onDismiss = { showRecordingsOverlay = false }
             )
         }
 
-        AnimatedVisibility(
+        MetroTurnstileOverlayHost(
             visible = showUpdateOverlay,
-            enter = fadeIn(),
-            exit = fadeOut()
+            modifier = Modifier.fillMaxSize()
         ) {
             MetroUpdateOverlay(
                 onDismiss = { showUpdateOverlay = false }
@@ -779,9 +783,9 @@ private fun KeypadPaneHeader() {
             color = colors.textPrimary,
             style = TextStyle(
                 fontFamily = FontFamily.SansSerif,
-                fontWeight = FontWeight.ExtraLight,
-                fontSize = 46.sp,
-                letterSpacing = (-1.1).sp
+                fontWeight = FontWeight.Light,
+                fontSize = 51.sp,
+                letterSpacing = (-1.0).sp
             ),
             modifier = Modifier
                 .padding(horizontal = MetroSpec.PAGE_PAD)

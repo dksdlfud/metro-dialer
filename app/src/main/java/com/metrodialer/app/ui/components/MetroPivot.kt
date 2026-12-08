@@ -319,9 +319,9 @@ fun MetroRingPivot(
     val titleStyle = remember {
         TextStyle(
             fontFamily = FontFamily.SansSerif,
-            fontWeight = FontWeight.ExtraLight,
-            fontSize = 46.sp,
-            letterSpacing = (-1.1).sp
+            fontWeight = FontWeight.Light,
+            fontSize = 51.sp,
+            letterSpacing = (-1.0).sp
         )
     }
 
@@ -332,8 +332,8 @@ fun MetroRingPivot(
         FloatArray(measuredTitles.size) { i -> measuredTitles[i].size.width.toFloat() + itemGapPx }
     }
     val headerHeightDp = remember(measuredTitles, density) {
-        val maxH = measuredTitles.maxOfOrNull { it.size.height } ?: 120
-        with(density) { maxH.toDp() } + 4.dp
+        val maxH = measuredTitles.maxOfOrNull { it.size.height } ?: 132
+        with(density) { maxH.toDp() } + 6.dp
     }
 
     Column(

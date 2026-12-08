@@ -2,6 +2,7 @@ package com.metrodialer.app.ui.components
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -14,6 +15,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -47,12 +49,18 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -63,6 +71,7 @@ import com.metrodialer.app.engine.rememberContactPhoto
 import com.metrodialer.app.ui.icons.MetroIcon
 import com.metrodialer.app.ui.icons.MetroIconType
 import com.metrodialer.app.ui.motion.Metro3DTiltBox
+import com.metrodialer.app.ui.motion.MetroCurves
 import com.metrodialer.app.ui.motion.metroSwivelIn
 import com.metrodialer.app.ui.motion.metroTurnstileFeather
 import com.metrodialer.app.ui.theme.LocalMetroColors
@@ -189,7 +198,7 @@ fun MetroTextBox(
                     fontSize = 16.sp,
                     fontWeight = FontWeight.Normal
                 ),
-                cursorBrush = SolidColor(colors.accent),
+                cursorBrush = SolidColor(colors.textBoxInk),
                 modifier = Modifier
                     .fillMaxWidth()
                     .onFocusChanged { focused = it.isFocused }
@@ -285,11 +294,14 @@ fun MetroApplicationBar(
                 verticalAlignment = Alignment.Top
             ) {
                 actions.forEach { action ->
+                    val btnInteraction = remember { MutableInteractionSource() }
+                    val btnPressed by btnInteraction.collectIsPressedAsState()
+                    val highlighted = action.active || btnPressed
                     Column(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         modifier = Modifier
                             .clickable(
-                                interactionSource = remember { MutableInteractionSource() },
+                                interactionSource = btnInteraction,
                                 indication = null,
                                 onClick = {
                                     onSetExpanded(false)
@@ -302,17 +314,17 @@ fun MetroApplicationBar(
                             modifier = Modifier
                                 .size(MetroSpec.APP_BAR_CIRCLE)
                                 .clip(CircleShape)
-                                .background(if (action.active) colors.accent else Color.Transparent)
+                                .background(if (highlighted) colors.accent else Color.Transparent)
                                 .border(
                                     width = 1.8.dp,
-                                    color = if (action.active) colors.accent else colors.foreground,
+                                    color = if (highlighted) colors.accent else colors.foreground,
                                     shape = CircleShape
                                 ),
                             contentAlignment = Alignment.Center
                         ) {
                             MetroIcon(
                                 type = action.icon,
-                                tint = if (action.active) colors.onAccent else colors.foreground,
+                                tint = if (highlighted) colors.onAccent else colors.foreground,
                                 size = 18.dp,
                                 strokeWidth = 2.0f
                             )
@@ -367,7 +379,7 @@ fun MetroApplicationBar(
             }
         }
 
-        // Expandable WP8 Menu Drawer (Scrollable + max-height capped so items never clip on any screen!)
+        // Expandable WP8 Menu Drawer (Continuous chrome sheet without divider, authentic 24sp Light typography)
         AnimatedVisibility(
             visible = expanded,
             enter = fadeIn(tween(150)) + expandVertically(tween(190)),
@@ -377,54 +389,43 @@ fun MetroApplicationBar(
                 modifier = Modifier
                     .fillMaxWidth()
                     .background(colors.chrome)
+                    .heightIn(max = maxDrawerHeight)
+                    .verticalScroll(menuScrollState)
+                    .padding(top = 6.dp, bottom = 18.dp)
             ) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(1.dp)
-                        .background(colors.divider)
-                )
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(max = maxDrawerHeight)
-                        .verticalScroll(menuScrollState)
-                        .padding(top = 4.dp, bottom = 14.dp)
-                ) {
-                    menuItems.forEach { item ->
-                        Metro3DTiltBox(
-                            modifier = Modifier.fillMaxWidth(),
-                            backgroundColor = Color.Transparent,
-                            pressedColor = colors.accent.copy(alpha = 0.25f),
-                            contentAlignment = Alignment.CenterStart,
-                            onClick = {
-                                onSetExpanded(false)
-                                item.onClick()
-                            }
+                menuItems.forEach { item ->
+                    Metro3DTiltBox(
+                        modifier = Modifier.fillMaxWidth(),
+                        backgroundColor = Color.Transparent,
+                        pressedColor = colors.accent.copy(alpha = 0.25f),
+                        contentAlignment = Alignment.CenterStart,
+                        onClick = {
+                            onSetExpanded(false)
+                            item.onClick()
+                        }
+                    ) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = MetroSpec.PAGE_PAD, vertical = 11.dp)
                         ) {
-                            Column(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 20.dp, vertical = 9.dp)
-                            ) {
+                            Text(
+                                text = item.label,
+                                color = colors.textPrimary,
+                                fontSize = 24.sp,
+                                fontWeight = FontWeight.Light,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            if (item.subtitle != null) {
+                                Spacer(modifier = Modifier.height(2.dp))
                                 Text(
-                                    text = item.label,
-                                    color = colors.textPrimary,
-                                    fontSize = 20.sp,
-                                    fontWeight = FontWeight.Light,
+                                    text = item.subtitle,
+                                    color = colors.textSecondary,
+                                    fontSize = 12.sp,
                                     maxLines = 2,
                                     overflow = TextOverflow.Ellipsis
                                 )
-                                if (item.subtitle != null) {
-                                    Spacer(modifier = Modifier.height(2.dp))
-                                    Text(
-                                        text = item.subtitle,
-                                        color = colors.textSecondary,
-                                        fontSize = 12.sp,
-                                        maxLines = 2,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                }
                             }
                         }
                     }
@@ -702,6 +703,193 @@ fun MetroAvatarTile(
                 fontSize = (sizeDp * 0.44f).sp,
                 fontWeight = FontWeight.Light
             )
+        }
+    }
+}
+
+/**
+ * Official Windows Phone 8 Toolkit ToggleSwitch:
+ * - Track: 89x34 WP8 px (66.75x25.5 dp) with 3px (2.25dp) foreground border and 4px (3dp) inner background gap
+ * - Accent fill grows smoothly from inner left up to the thumb's left edge
+ * - Thumb: 20x38 WP8 px (15x28.5 dp) foreground bar protruding 2px (1.5dp) above/below track,
+ *   flanked by 4px (3dp) background cutout gaps slicing the track outline
+ * - 50ms ExponentialEase(15, easeOut) snap animation + straight-inward press depression!
+ */
+@Composable
+fun MetroToggleSwitch(
+    checked: Boolean,
+    depressed: Boolean = false,
+    enabled: Boolean = true,
+    modifier: Modifier = Modifier
+) {
+    val colors = LocalMetroColors.current
+    val progress by animateFloatAsState(
+        targetValue = if (checked) 1f else 0f,
+        animationSpec = tween(
+            durationMillis = MetroCurves.TOGGLE_SNAP_MS,
+            easing = MetroCurves.EXP_15_OUT
+        ),
+        label = "wp8ToggleProgress"
+    )
+    val pressScale by animateFloatAsState(
+        targetValue = if (depressed && enabled) 0.94f else 1f,
+        animationSpec = tween(
+            durationMillis = if (depressed) 30 else MetroCurves.TILT_RETURN_MS,
+            easing = MetroCurves.LOGARITHMIC
+        ),
+        label = "wp8ToggleDepress"
+    )
+
+    val trackW = MetroSpec.dp(89f)  // 66.75.dp
+    val trackH = MetroSpec.dp(34f)  // 25.5.dp
+    val thumbH = MetroSpec.dp(38f)  // 28.5.dp (protrudes 1.5dp top & bottom)
+
+    Canvas(
+        modifier = modifier
+            .size(width = trackW, height = thumbH)
+            .graphicsLayer {
+                scaleX = pressScale
+                scaleY = pressScale
+            }
+    ) {
+        val w = size.width
+        val h = trackH.toPx()
+        val cy = size.height / 2f
+        val top = cy - h / 2f
+        val stroke = MetroSpec.BORDER_THICKNESS.toPx()
+        val gap = MetroSpec.dp(4f).toPx()
+        val thumbW = MetroSpec.dp(20f).toPx()
+        val fullThumbH = size.height
+        val thumbGap = MetroSpec.dp(4f).toPx()
+        val fgColor = if (enabled) colors.foreground else colors.textMuted
+        val bgColor = colors.background
+
+        // 1. Track outer border (fg) + inner cutout (bg)
+        drawRect(color = fgColor, topLeft = Offset(0f, top), size = Size(w, h))
+        drawRect(
+            color = bgColor,
+            topLeft = Offset(stroke, top + stroke),
+            size = Size((w - stroke * 2f).coerceAtLeast(0f), (h - stroke * 2f).coerceAtLeast(0f))
+        )
+
+        // 2. Thumb left coordinate (0 -> w - thumbW)
+        val t = progress.coerceIn(0f, 1f)
+        val thumbL = (w - thumbW) * t
+
+        // 3. Inner accent fill up to thumb's left edge
+        val inL = stroke + gap
+        val inR = w - stroke - gap
+        val fillR = thumbL.coerceAtMost(inR)
+        if (fillR > inL) {
+            drawRect(
+                color = if (enabled) colors.accent else colors.textMuted,
+                topLeft = Offset(inL, top + stroke + gap),
+                size = Size(fillR - inL, (h - (stroke + gap) * 2f).coerceAtLeast(0f))
+            )
+        }
+
+        // 4. Protruding thumb with 4px left/right background cutouts slicing the track border
+        val cutL = (thumbL - thumbGap).coerceAtLeast(0f)
+        val cutR = (thumbL + thumbW + thumbGap).coerceAtMost(w)
+        drawRect(
+            color = bgColor,
+            topLeft = Offset(cutL, 0f),
+            size = Size((cutR - cutL).coerceAtLeast(0f), fullThumbH)
+        )
+        drawRect(
+            color = fgColor,
+            topLeft = Offset(thumbL, 0f),
+            size = Size(thumbW, fullThumbH)
+        )
+    }
+}
+
+/**
+ * Official Windows Phone 8 SDK RadioButton indicator:
+ * - 32x32 WP8 px (24dp) circle, 3px (2.25dp) foreground stroke, 16px (12dp) center dot when selected
+ * - Fills with Accent + white dot while pressed (PhoneRadioCheckBoxPressedBrush).
+ */
+@Composable
+fun MetroRadioButton(
+    selected: Boolean,
+    pressed: Boolean = false,
+    enabled: Boolean = true,
+    modifier: Modifier = Modifier
+) {
+    val colors = LocalMetroColors.current
+    val outerSize = MetroSpec.dp(32f) // 24.dp
+    Canvas(modifier = modifier.size(outerSize)) {
+        val half = size.minDimension / 2f
+        val stroke = MetroSpec.BORDER_THICKNESS.toPx()
+        val ink = if (enabled) colors.foreground else colors.textMuted
+        val center = Offset(size.width / 2f, size.height / 2f)
+
+        if (pressed && enabled) {
+            drawCircle(color = colors.accent, radius = half, center = center)
+        }
+        drawCircle(
+            color = ink,
+            radius = (half - stroke / 2f).coerceAtLeast(1f),
+            center = center,
+            style = Stroke(width = stroke)
+        )
+        if (selected) {
+            drawCircle(
+                color = if (pressed && enabled) colors.onAccent else ink,
+                radius = half * 0.5f,
+                center = center
+            )
+        }
+    }
+}
+
+/**
+ * Official Windows Phone 8 SDK CheckBox indicator:
+ * - 32x32 WP8 px (24dp) sharp square, 3px (2.25dp) foreground stroke
+ * - Microsoft official XAML CheckMark Path: "M0,123 L39,93 L124,164 L256,18 L295,49 L124,240 z"
+ * - Fills with Accent + white checkmark while pressed.
+ */
+@Composable
+fun MetroCheckBox(
+    checked: Boolean,
+    pressed: Boolean = false,
+    enabled: Boolean = true,
+    modifier: Modifier = Modifier
+) {
+    val colors = LocalMetroColors.current
+    val outerSize = MetroSpec.dp(32f) // 24.dp
+    val checkPath = remember { Path() }
+    Canvas(modifier = modifier.size(outerSize)) {
+        val w = size.width
+        val h = size.height
+        val stroke = MetroSpec.BORDER_THICKNESS.toPx()
+        val ink = if (enabled) colors.foreground else colors.textMuted
+
+        if (pressed && enabled) {
+            drawRect(color = colors.accent, topLeft = Offset.Zero, size = size)
+        }
+        drawRect(
+            color = ink,
+            topLeft = Offset(stroke / 2f, stroke / 2f),
+            size = Size((w - stroke).coerceAtLeast(1f), (h - stroke).coerceAtLeast(1f)),
+            style = Stroke(width = stroke)
+        )
+        if (checked) {
+            val mw = w * 23f / 32f
+            val mh = h * 21f / 32f
+            val l = (w - mw) / 2f
+            val t = (h - mh) / 2f
+            val sx = mw / 295f
+            val sy = mh / 222f
+            checkPath.reset()
+            checkPath.moveTo(l, t + (123f - 18f) * sy)
+            checkPath.lineTo(l + 39f * sx, t + (93f - 18f) * sy)
+            checkPath.lineTo(l + 124f * sx, t + (164f - 18f) * sy)
+            checkPath.lineTo(l + 256f * sx, t)
+            checkPath.lineTo(l + 295f * sx, t + (49f - 18f) * sy)
+            checkPath.lineTo(l + 124f * sx, t + (240f - 18f) * sy)
+            checkPath.close()
+            drawPath(path = checkPath, color = if (pressed && enabled) colors.onAccent else ink)
         }
     }
 }

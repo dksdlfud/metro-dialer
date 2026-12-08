@@ -188,7 +188,6 @@ fun MetroRecordingsOverlay(
         modifier = Modifier
             .fillMaxSize()
             .background(colors.background)
-            .metroSwivelIn(triggerKey = "metro_recordings")
             .statusBarsPadding()
             .navigationBarsPadding()
             .padding(horizontal = MetroSpec.PAGE_PAD, vertical = 12.dp)

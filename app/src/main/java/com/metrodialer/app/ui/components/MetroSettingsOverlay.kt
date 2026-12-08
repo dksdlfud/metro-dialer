@@ -6,6 +6,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -36,6 +37,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -104,7 +107,6 @@ fun MetroSettingsOverlay(
         modifier = Modifier
             .fillMaxSize()
             .background(colors.background)
-            .metroSwivelIn(triggerKey = "metro_settings_hub")
             .navigationBarsPadding()
     ) {
         MetroRingPivot(
@@ -310,38 +312,23 @@ private fun RecordingTab(
         }
 
         item(key = "auto_mode") {
-            Column(modifier = Modifier.fillMaxWidth()) {
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
                 Text(
                     text = "자동 녹음",
-                    color = colors.textPrimary,
-                    fontSize = 19.sp,
-                    fontWeight = FontWeight.Light
+                    color = colors.textSecondary,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Normal
                 )
-                Spacer(modifier = Modifier.height(10.dp))
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    CallAutoRecordMode.entries.forEach { mode ->
-                        val selected = settings.autoRecordMode == mode
-                        MetroTileSurface(
-                            modifier = Modifier
-                                .weight(1f)
-                                .height(42.dp),
-                            backgroundColor = if (selected) colors.accent else colors.surface,
-                            pressedColor = colors.accentDark,
-                            borderColor = if (selected) colors.foreground else colors.divider,
-                            borderWidth = if (selected) 2.dp else 1.dp,
-                            onClick = { onUpdateSettings { it.copy(autoRecordMode = mode) } }
-                        ) {
-                            Text(
-                                text = if (mode == CallAutoRecordMode.MANUAL) "끔" else mode.label,
-                                color = if (selected) colors.onAccent else colors.textPrimary,
-                                fontSize = 14.sp,
-                                maxLines = 1
-                            )
-                        }
-                    }
+                CallAutoRecordMode.entries.forEach { mode ->
+                    val selected = settings.autoRecordMode == mode
+                    MetroRadioRow(
+                        label = if (mode == CallAutoRecordMode.MANUAL) "수동 녹음 (자동 끔)" else mode.label,
+                        selected = selected,
+                        onSelect = { onUpdateSettings { it.copy(autoRecordMode = mode) } }
+                    )
                 }
             }
         }
@@ -391,73 +378,22 @@ private fun RecordingTab(
                     modifier = Modifier.fillMaxWidth(),
                     verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
-                    Column(modifier = Modifier.fillMaxWidth()) {
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
                         Text(
                             text = "오디오 소스",
-                            color = colors.textPrimary,
-                            fontSize = 17.sp,
-                            fontWeight = FontWeight.Light
+                            color = colors.textSecondary,
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.Normal
                         )
-                        Spacer(modifier = Modifier.height(8.dp))
-                        val row1 = listOf(
-                            CallRecordAudioSource.AUTO,
-                            CallRecordAudioSource.VOICE_RECOGNITION,
-                            CallRecordAudioSource.VOICE_COMMUNICATION
-                        )
-                        val row2 = listOf(
-                            CallRecordAudioSource.VOICE_CALL,
-                            CallRecordAudioSource.MIC
-                        )
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            row1.forEach { src ->
-                                val selected = settings.recordAudioSource == src
-                                MetroTileSurface(
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .height(38.dp),
-                                    backgroundColor = if (selected) colors.accent else colors.surface,
-                                    pressedColor = colors.accentDark,
-                                    borderColor = if (selected) colors.foreground else colors.divider,
-                                    borderWidth = if (selected) 2.dp else 1.dp,
-                                    onClick = { onUpdateSettings { it.copy(recordAudioSource = src) } }
-                                ) {
-                                    Text(
-                                        text = src.label,
-                                        color = if (selected) colors.onAccent else colors.textPrimary,
-                                        fontSize = 13.sp,
-                                        maxLines = 1
-                                    )
-                                }
-                            }
-                        }
-                        Spacer(modifier = Modifier.height(6.dp))
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            row2.forEach { src ->
-                                val selected = settings.recordAudioSource == src
-                                MetroTileSurface(
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .height(38.dp),
-                                    backgroundColor = if (selected) colors.accent else colors.surface,
-                                    pressedColor = colors.accentDark,
-                                    borderColor = if (selected) colors.foreground else colors.divider,
-                                    borderWidth = if (selected) 2.dp else 1.dp,
-                                    onClick = { onUpdateSettings { it.copy(recordAudioSource = src) } }
-                                ) {
-                                    Text(
-                                        text = src.label,
-                                        color = if (selected) colors.onAccent else colors.textPrimary,
-                                        fontSize = 13.sp,
-                                        maxLines = 1
-                                    )
-                                }
-                            }
+                        CallRecordAudioSource.entries.forEach { src ->
+                            MetroRadioRow(
+                                label = src.label,
+                                selected = settings.recordAudioSource == src,
+                                onSelect = { onUpdateSettings { it.copy(recordAudioSource = src) } }
+                            )
                         }
                     }
 
@@ -726,7 +662,9 @@ private fun ThemeAndAboutTab(
 }
 
 /**
- * Pure Windows Phone 8.1 single-line rectangular ToggleSwitch row (zero subtitle clutter).
+ * Authentic Windows Phone 8.1 ToggleSwitch setting row:
+ * - Protruding WP8 thumb + 4px cutout gaps + 50ms Exp(15) snap animation
+ * - Tapping the row depresses ONLY the switch straight inward (Metro.tilt(row, sw) behavior)
  */
 @Composable
 private fun MetroCleanToggleRow(
@@ -736,15 +674,22 @@ private fun MetroCleanToggleRow(
     statusHint: String? = null
 ) {
     val colors = LocalMetroColors.current
+    val haptic = LocalHapticFeedback.current
+    val interactionSource = remember { MutableInteractionSource() }
+    val pressed by interactionSource.collectIsPressedAsState()
+
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .clickable(
-                interactionSource = remember { MutableInteractionSource() },
+                interactionSource = interactionSource,
                 indication = null,
-                onClick = { onCheckedChange(!checked) }
+                onClick = {
+                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    onCheckedChange(!checked)
+                }
             )
-            .padding(vertical = 2.dp),
+            .padding(vertical = 3.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Column(modifier = Modifier.weight(1f)) {
@@ -768,31 +713,57 @@ private fun MetroCleanToggleRow(
         Text(
             text = if (checked) "켬" else "끔",
             color = if (checked) colors.accent else colors.textMuted,
-            fontSize = 12.sp,
-            fontWeight = FontWeight.SemiBold
+            fontSize = 13.sp,
+            fontWeight = FontWeight.Normal
         )
         Spacer(modifier = Modifier.width(10.dp))
-        Box(
-            modifier = Modifier
-                .width(52.dp)
-                .height(22.dp)
-                .border(2.dp, colors.foreground, RectangleShape)
-                .padding(3.dp)
-        ) {
-            if (checked) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .background(colors.accent, RectangleShape)
-                )
-            }
-            Box(
-                modifier = Modifier
-                    .align(if (checked) Alignment.CenterEnd else Alignment.CenterStart)
-                    .width(14.dp)
-                    .height(16.dp)
-                    .background(colors.foreground, RectangleShape)
+        MetroToggleSwitch(
+            checked = checked,
+            depressed = pressed
+        )
+    }
+}
+
+/**
+ * Authentic Windows Phone 8.1 RadioButton list row (24dp ring + 12dp center dot, accent fill on press).
+ */
+@Composable
+private fun MetroRadioRow(
+    label: String,
+    selected: Boolean,
+    onSelect: () -> Unit
+) {
+    val colors = LocalMetroColors.current
+    val haptic = LocalHapticFeedback.current
+    val interactionSource = remember { MutableInteractionSource() }
+    val pressed by interactionSource.collectIsPressedAsState()
+
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(
+                interactionSource = interactionSource,
+                indication = null,
+                onClick = {
+                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    onSelect()
+                }
             )
-        }
+            .padding(vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        MetroRadioButton(
+            selected = selected,
+            pressed = pressed
+        )
+        Spacer(modifier = Modifier.width(14.dp))
+        Text(
+            text = label,
+            color = if (selected) colors.textPrimary else colors.textSecondary,
+            fontSize = 18.sp,
+            fontWeight = FontWeight.Light,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
     }
 }

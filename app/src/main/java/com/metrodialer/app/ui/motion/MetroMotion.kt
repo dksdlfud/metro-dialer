@@ -39,6 +39,7 @@ import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.changedToUpIgnoreConsumed
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalViewConfiguration
 import androidx.compose.ui.unit.Dp
@@ -159,6 +160,9 @@ object MetroCurves {
     val EASE_OUT_6: Easing = LutEasing(buildExpLut(6.0, easeOut = true))
     val EASE_IN_6: Easing = LutEasing(buildExpLut(6.0, easeOut = false))
 
+    /** Official WP8 ToggleSwitch 50ms snap curve: ExponentialEase(exponent=15, easeOut) backed by 1024-LUT. */
+    val EXP_15_OUT: Easing = LutEasing(buildExpLut(15.0, easeOut = true))
+
     /** TiltEffect.LogarithmicEase: ln(t + 1) / ln(2) backed by O(1) 1024-LUT. */
     val LOGARITHMIC: Easing = LutEasing(buildLogLut())
 
@@ -199,6 +203,76 @@ object MetroCurves {
     const val BACKWARD_IN_DEG = -50f
     const val BACKWARD_OUT_DEG = 80f
     const val SWIVEL_IN_DEG = 30f
+    const val TOGGLE_SNAP_MS = 50
+}
+
+/**
+ * Silverlight PlaneProjection-accurate 3D perspective camera distance:
+ * Places the camera at 2.2x screen width so 80-degree Turnstile swings and 3D tilts
+ * preserve natural geometry on both compact phones (360dp) and wide foldables (720dp+).
+ */
+@Composable
+fun rememberMetroCameraDistance(): Float {
+    val screenWidthDp = LocalConfiguration.current.screenWidthDp.coerceAtLeast(320)
+    val density = LocalDensity.current.density
+    return remember(screenWidthDp, density) {
+        (screenWidthDp * 2.2f / 72f) * density
+    }
+}
+
+/**
+ * Authentic Windows Phone 8.1 Bidirectional 3D Turnstile Overlay Host:
+ * - Forward In: +80deg -> 0deg in 300ms (TURN_IN LUT) around left-outside hinge (-0.2, 0.5)
+ * - Backward Out: 0deg -> +80deg in 128ms (TURN_OUT LUT) cleanly before unmounting!
+ */
+@Composable
+fun MetroTurnstileOverlayHost(
+    visible: Boolean,
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit
+) {
+    var mounted by remember { mutableStateOf(visible) }
+    val angle = remember { Animatable(if (visible) 0f else MetroCurves.FORWARD_IN_DEG) }
+    var layerAlpha by remember { mutableFloatStateOf(if (visible) 1f else 0f) }
+    val camDist = rememberMetroCameraDistance()
+
+    LaunchedEffect(visible) {
+        if (visible) {
+            mounted = true
+            angle.snapTo(MetroCurves.FORWARD_IN_DEG)
+            layerAlpha = 1f
+            angle.animateTo(
+                targetValue = 0f,
+                animationSpec = tween(
+                    durationMillis = MetroCurves.TURN_IN_MS,
+                    easing = MetroCurves.TURN_IN
+                )
+            )
+        } else if (mounted) {
+            angle.animateTo(
+                targetValue = MetroCurves.BACKWARD_OUT_DEG,
+                animationSpec = tween(
+                    durationMillis = MetroCurves.TURN_OUT_MS,
+                    easing = MetroCurves.TURN_OUT
+                )
+            )
+            layerAlpha = 0f
+            mounted = false
+        }
+    }
+
+    if (mounted) {
+        Box(
+            modifier = modifier.graphicsLayer {
+                transformOrigin = TransformOrigin(-0.2f, 0.5f)
+                rotationY = angle.value
+                alpha = layerAlpha
+                cameraDistance = camDist
+            }
+        ) {
+            content()
+        }
+    }
 }
 
 /**
@@ -231,7 +305,7 @@ fun Metro3DTiltBox(
     contentAlignment: Alignment = Alignment.Center,
     content: @Composable () -> Unit
 ) {
-    val density = LocalDensity.current.density
+    val camDist = rememberMetroCameraDistance()
     val touchSlop = LocalViewConfiguration.current.touchSlop
     val longPressTimeout = LocalViewConfiguration.current.longPressTimeoutMillis
     val scope = rememberCoroutineScope()
@@ -319,7 +393,7 @@ fun Metro3DTiltBox(
                 val s = tiltScale.floatValue
                 scaleX = s
                 scaleY = s
-                cameraDistance = 12f * density
+                cameraDistance = camDist
             }
             .drawBehind {
                 val p = if (enabled) pressProgress.value else 0f
@@ -414,7 +488,7 @@ fun Modifier.metroTurnstileFeather(
 ): Modifier {
     if (!enabled) return this
     return composed {
-        val density = LocalDensity.current.density
+        val camDist = rememberMetroCameraDistance()
         val startAngle = if (forward) MetroCurves.FORWARD_IN_DEG else MetroCurves.BACKWARD_IN_DEG
         val angle = remember(triggerKey) { Animatable(startAngle) }
         val visible = remember(triggerKey) { mutableStateOf(false) }
@@ -438,7 +512,7 @@ fun Modifier.metroTurnstileFeather(
             transformOrigin = TransformOrigin(-0.2f, 0.5f)
             rotationY = angle.value
             alpha = if (visible.value) 1f else 0f
-            cameraDistance = 14f * density
+            cameraDistance = camDist
         }
     }
 }
@@ -452,7 +526,7 @@ fun Modifier.metroSwivelIn(
     delayMillis: Int = 0,
     startAngle: Float = MetroCurves.SWIVEL_IN_DEG
 ): Modifier = composed {
-    val density = LocalDensity.current.density
+    val camDist = rememberMetroCameraDistance()
     val angle = remember(triggerKey) { Animatable(startAngle) }
     val alphaAnim = remember(triggerKey) { Animatable(0f) }
 
@@ -475,7 +549,7 @@ fun Modifier.metroSwivelIn(
     this.graphicsLayer {
         rotationX = angle.value
         alpha = alphaAnim.value
-        cameraDistance = 13f * density
+        cameraDistance = camDist
     }
 }
 

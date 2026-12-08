@@ -65,6 +65,7 @@ class RefreshEngineTest {
         val curves = listOf(
             MetroCurves.EASE_OUT_6,
             MetroCurves.EASE_IN_6,
+            MetroCurves.EXP_15_OUT,
             MetroCurves.LOGARITHMIC,
             MetroCurves.EASE_OUT_CUBIC,
             MetroCurves.TURN_IN,
@@ -95,5 +96,7 @@ class RefreshEngineTest {
         }
         // EaseOutCubic at t=0.5 should equal 1 - 0.125 = 0.875
         assertTrue(abs(MetroCurves.EASE_OUT_CUBIC.transform(0.5f) - 0.875f) < 0.001f)
+        // WP8 ToggleSwitch Exp(15, easeOut) snaps past 0.99 by midpoint (t=0.5)
+        assertTrue(MetroCurves.EXP_15_OUT.transform(0.5f) > 0.99f)
     }
 }

@@ -62,6 +62,7 @@ import com.metrodialer.app.ui.icons.MetroIconType
 import com.metrodialer.app.ui.motion.MetroCurves
 import com.metrodialer.app.ui.motion.metroSwivelIn
 import com.metrodialer.app.ui.motion.metroTurnstileFeather
+import com.metrodialer.app.ui.motion.rememberMetroCameraDistance
 import com.metrodialer.app.ui.theme.LocalMetroColors
 import com.metrodialer.app.ui.theme.MetroSpec
 import com.metrodialer.app.util.PhoneFormatUtil
@@ -406,7 +407,7 @@ private fun MetroFlipLiveTile(
     onLongClick: () -> Unit
 ) {
     val colors = LocalMetroColors.current
-    val density = LocalDensity.current.density
+    val camDist = rememberMetroCameraDistance()
     val contactPhoto = rememberContactPhoto(contact.photoUri)
 
     var renderedBack by remember { mutableStateOf(false) }
@@ -450,7 +451,7 @@ private fun MetroFlipLiveTile(
                 .fillMaxSize()
                 .graphicsLayer {
                     rotationX = flipAngle.value
-                    cameraDistance = 12f * density
+                    cameraDistance = camDist
                 }
                 .background(colors.accent)
                 .clipToBounds()

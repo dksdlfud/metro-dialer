@@ -1,112 +1,169 @@
-﻿<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 340" width="1200" height="340" role="img" aria-label="MetroDialer v2.0.0 Windows Phone 8.1 Hero Banner">
+﻿<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 380" width="1200" height="380" role="img" aria-label="MetroDialer v2.0.0 Windows Phone 8.1 Hero Banner">
   <defs>
     <style>
-      .f-sans { font-family: 'Segoe UI', 'Malgun Gothic', 'Apple SD Gothic Neo', -apple-system, sans-serif; }
-      .f-light { font-family: 'Segoe UI Light', 'Segoe UI', 'Malgun Gothic', sans-serif; font-weight: 200; }
-      .f-semi { font-family: 'Segoe UI Semibold', 'Segoe UI', 'Malgun Gothic', sans-serif; font-weight: 600; }
+      .f-sans { font-family: 'Segoe UI', 'Malgun Gothic', 'Apple SD Gothic Neo', 'Noto Sans KR', -apple-system, sans-serif; }
+      .f-light { font-family: 'Segoe UI Light', 'Segoe UI', 'Malgun Gothic', 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif; font-weight: 200; }
+      .f-semi { font-family: 'Segoe UI Semibold', 'Segoe UI', 'Malgun Gothic', 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif; font-weight: 600; }
     </style>
+    <pattern id="wp8Grid" width="24" height="24" patternUnits="userSpaceOnUse">
+      <path d="M 24 0 L 0 0 0 24" fill="none" stroke="#FFFFFF" stroke-width="0.7" opacity="0.045"/>
+    </pattern>
   </defs>
 
-  <!-- Pure WP8 OLED Black Canvas -->
-  <rect x="0" y="0" width="1200" height="340" fill="#000000"/>
+  <!-- Pure WP8 OLED Black Canvas with Crisp 1px Frame (Clean on GitHub Light & Dark) -->
+  <rect x="0" y="0" width="1200" height="380" fill="#000000"/>
+  <rect x="680" y="0" width="520" height="380" fill="url(#wp8Grid)"/>
 
-  <!-- WP8 Top Emerald Accent Strip -->
-  <rect x="0" y="0" width="1200" height="6" fill="#109E3A"/>
+  <!-- Signature Dual-Tone WP8 Top Edge Strip -->
+  <rect x="0" y="0" width="728" height="4" fill="#0050EF"/>
+  <rect x="728" y="0" width="472" height="4" fill="#109E3A"/>
 
   <!-- Authentic WP8 5-Dot Indeterminate Progress Bar -->
-  <rect x="56" y="20" width="5" height="5" fill="#1BA1E2"/>
-  <rect x="74" y="20" width="5" height="5" fill="#1BA1E2"/>
-  <rect x="92" y="20" width="5" height="5" fill="#1BA1E2"/>
-  <rect x="110" y="20" width="5" height="5" fill="#1BA1E2" opacity="0.65"/>
-  <rect x="128" y="20" width="5" height="5" fill="#1BA1E2" opacity="0.35"/>
-
-  <!-- Left WP8 Panorama Typography Block -->
-  <text x="56" y="66" class="f-semi" font-size="13" fill="#1BA1E2" letter-spacing="2.4">WINDOWS PHONE 8.1 CLASSIC METRO UI</text>
-
-  <text x="52" y="148" class="f-light" font-size="72" fill="#FFFFFF" letter-spacing="-1.5">메트로 전화</text>
-
-  <text x="56" y="186" class="f-sans" font-size="22" fill="#A8A8A8" font-weight="300">MetroDialer v2.0.0  /  WP8.1 People Hub &amp; Native Dialer</text>
-
-  <!-- WP8 Flat Spec Micro-Tiles Row -->
-  <g transform="translate(56, 218)">
-    <!-- Tile 1: Version & Size -->
-    <rect x="0" y="0" width="136" height="68" fill="#109E3A"/>
-    <text x="14" y="34" class="f-light" font-size="26" fill="#FFFFFF">1.24 MB</text>
-    <text x="14" y="55" class="f-sans" font-size="11.5" fill="#DDFCE4">R8 초경량 APK</text>
-
-    <!-- Tile 2: Min Android -->
-    <rect x="146" y="0" width="144" height="68" fill="#1F1F1F"/>
-    <rect x="146" y="0" width="4" height="68" fill="#1BA1E2"/>
-    <text x="162" y="34" class="f-light" font-size="23" fill="#FFFFFF">Android 6+</text>
-    <text x="162" y="55" class="f-sans" font-size="11.5" fill="#999999">API 23 이상 지원</text>
-
-    <!-- Tile 3: Offline Security -->
-    <rect x="300" y="0" width="150" height="68" fill="#1F1F1F"/>
-    <rect x="300" y="0" width="4" height="68" fill="#008A00"/>
-    <text x="316" y="34" class="f-light" font-size="22" fill="#FFFFFF">무광고 / 오픈소스</text>
-    <text x="316" y="55" class="f-sans" font-size="11.5" fill="#999999">업데이트만 통신</text>
-
-    <!-- Tile 4: 20 Official Accents -->
-    <rect x="460" y="0" width="150" height="68" fill="#1F1F1F"/>
-    <rect x="460" y="0" width="4" height="68" fill="#0050EF"/>
-    <text x="476" y="34" class="f-light" font-size="22" fill="#FFFFFF">공식 20색</text>
-    <text x="476" y="55" class="f-sans" font-size="11.5" fill="#999999">다크 / 라이트 테마</text>
+  <g transform="translate(56, 22)">
+    <rect x="0" y="0" width="4" height="4" fill="#1BA1E2"/>
+    <rect x="16" y="0" width="4" height="4" fill="#1BA1E2" opacity="0.88"/>
+    <rect x="32" y="0" width="4" height="4" fill="#1BA1E2" opacity="0.68"/>
+    <rect x="48" y="0" width="4" height="4" fill="#1BA1E2" opacity="0.44"/>
+    <rect x="64" y="0" width="4" height="4" fill="#1BA1E2" opacity="0.22"/>
   </g>
 
-  <!-- Right WP8 Start Screen Live Tile Cluster -->
-  <g transform="translate(744, 34)">
-    <!-- Wide 4x2 Hero Phone Live Tile (Signature Emerald Green matching app icon!) -->
-    <rect x="0" y="0" width="268" height="128" fill="#109E3A"/>
-    <rect x="0" y="0" width="268" height="3" fill="#FFFFFF" opacity="0.22"/>
-    <!-- WP8 Solid Handset Glyph -->
-    <g transform="translate(92, 24) scale(2.4)">
-      <path d="M5.6 3.2 L9.4 3.2 L10.8 8.6 L8.1 10.2 C9.4 12.9 11.1 14.6 13.8 15.9 L15.4 13.2 L20.8 14.6 L20.8 18.4 C20.8 20.0 19.4 21.0 17.6 20.8 C9.8 20.0 4.0 14.2 3.2 6.4 C3.0 4.6 4.0 3.2 5.6 3.2 Z" fill="#FFFFFF"/>
+  <!-- Left Column: Brand Lockup & Panorama Typography -->
+  <g transform="translate(56, 54)">
+    <!-- Mini App Icon Tile (Emerald Phone + Keypad) -->
+    <rect x="0" y="0" width="32" height="32" fill="#109E3A"/>
+    <path d="M10.7 0v32M21.3 0v32M0 10.7h32M0 21.3h32" stroke="#19B448" stroke-width="0.8"/>
+    <path d="M9.5 7h3.2l1.2 4.4-2.2 1.3c1 2.2 2.4 3.6 4.6 4.6l1.3-2.2 4.4 1.2v3.2c0 1.3-1.1 2.2-2.5 2.1C13.2 21 8.6 16.4 7.9 10c-.1-1.5.6-3 1.6-3z" fill="#FFFFFF"/>
+    <g fill="#FFFFFF">
+      <rect x="17.5" y="7.5" width="2" height="2"/><rect x="20.5" y="7.5" width="2" height="2"/><rect x="23.5" y="7.5" width="2" height="2"/>
+      <rect x="17.5" y="10.5" width="2" height="2"/><rect x="20.5" y="10.5" width="2" height="2"/><rect x="23.5" y="10.5" width="2" height="2"/>
+      <rect x="17.5" y="13.5" width="2" height="2"/><rect x="20.5" y="13.5" width="2" height="2"/><rect x="23.5" y="13.5" width="2" height="2"/>
     </g>
-    <text x="164" y="76" class="f-light" font-size="44" fill="#FFFFFF">2</text>
-    <text x="14" y="114" class="f-sans" font-size="14" fill="#FFFFFF">전화</text>
 
-    <!-- Medium 2x2 Tile: Keypad (Cyan) -->
-    <rect x="280" y="0" width="128" height="128" fill="#1BA1E2"/>
-    <g transform="translate(317, 26)" fill="#FFFFFF">
-      <rect x="0" y="0" width="12" height="12"/>
-      <rect x="21" y="0" width="12" height="12"/>
-      <rect x="42" y="0" width="12" height="12"/>
-      <rect x="0" y="21" width="12" height="12"/>
-      <rect x="21" y="21" width="12" height="12"/>
-      <rect x="42" y="21" width="12" height="12"/>
-      <rect x="0" y="42" width="12" height="12"/>
-      <rect x="21" y="42" width="12" height="12"/>
-      <rect x="42" y="42" width="12" height="12"/>
-    </g>
-    <text x="292" y="114" class="f-sans" font-size="14" fill="#FFFFFF">초성 T9</text>
-
-    <!-- Medium 2x2 Tile: People Jump List (Cobalt) -->
-    <rect x="0" y="140" width="128" height="128" fill="#0050EF"/>
-    <g transform="translate(38, 166) scale(2.2)" fill="#FFFFFF">
-      <circle cx="12" cy="7.5" r="4.1"/>
-      <path d="M4 20.5 C4 15.6 7.6 13.4 12 13.4 C16.4 13.4 20 15.6 20 20.5 Z"/>
-    </g>
-    <text x="14" y="254" class="f-sans" font-size="14" fill="#FFFFFF">연락처</text>
-
-    <!-- Medium 2x2 Tile: Speed Dial Live Tile (Orange) -->
-    <rect x="140" y="140" width="128" height="128" fill="#FA6800"/>
-    <text x="234" y="182" class="f-light" font-size="38" fill="#FFFFFF" opacity="0.32">1</text>
-    <g transform="translate(178, 174) scale(2.2)">
-      <polygon points="12,2.5 14.3,9.2 21.5,9.2 15.6,13.4 17.8,20.2 12,16.0 6.2,20.2 8.4,13.4 2.5,9.2 9.7,9.2" fill="#FFFFFF"/>
-    </g>
-    <text x="154" y="254" class="f-sans" font-size="14" fill="#FFFFFF">단축번호</text>
-
-    <!-- Medium 2x2 Tile: 20 Official Accent Themes (Magenta) -->
-    <rect x="280" y="140" width="128" height="128" fill="#D80073"/>
-    <g transform="translate(314, 166)">
-      <rect x="0" y="0" width="26" height="26" fill="#A4C400"/>
-      <rect x="32" y="0" width="26" height="26" fill="#1BA1E2"/>
-      <rect x="0" y="32" width="26" height="26" fill="#FA6800"/>
-      <rect x="32" y="32" width="26" height="26" fill="#FFFFFF"/>
-    </g>
-    <text x="292" y="254" class="f-sans" font-size="14" fill="#FFFFFF">20색 테마</text>
+    <text x="44" y="21" class="f-semi" font-size="12.5" fill="#1BA1E2" letter-spacing="2.2">WINDOWS PHONE 8.1 CLASSIC METRO</text>
   </g>
 
-  <!-- Subtle Bottom Border -->
-  <rect x="0" y="338" width="1200" height="2" fill="#222222"/>
+  <!-- Main Title + Sharp 0dp Version Badge -->
+  <text x="53" y="168" class="f-light" font-size="66" fill="#FFFFFF" letter-spacing="-1.6">메트로 전화</text>
+  <g transform="translate(402, 122)">
+    <rect x="0" y="0" width="94" height="32" fill="#0050EF"/>
+    <rect x="0" y="0" width="94" height="2" fill="#FFFFFF" opacity="0.22"/>
+    <text x="47" y="22" text-anchor="middle" class="f-semi" font-size="15" fill="#FFFFFF" letter-spacing="0.6">v2.0.0</text>
+  </g>
+
+  <!-- Concise Subtitle -->
+  <text x="56" y="208" class="f-sans" font-size="18.5" fill="#A6A6A6" font-weight="300">자체 피플 허브 · 각진 0dp 홈 위젯 3종 · MetroCore 185Hz 다이얼러</text>
+
+  <!-- 4 Precision WP8 Metric Cards (146px each, 10px gap = 614px total, Zero Text Overflow) -->
+  <g transform="translate(56, 248)">
+    <!-- Metric 1: APK Size (Hero Cobalt) -->
+    <rect x="0" y="0" width="146" height="82" fill="#0050EF"/>
+    <rect x="0" y="0" width="146" height="2" fill="#FFFFFF" opacity="0.24"/>
+    <text x="16" y="40" class="f-light" font-size="26" fill="#FFFFFF">1.24 MB</text>
+    <text x="16" y="65" class="f-sans" font-size="12" fill="#D4E4FF">R8 초경량 APK</text>
+
+    <!-- Metric 2: Android Support -->
+    <rect x="156" y="0" width="146" height="82" fill="#121212" stroke="#262626" stroke-width="1"/>
+    <rect x="156" y="0" width="146" height="3" fill="#1BA1E2"/>
+    <text x="172" y="40" class="f-light" font-size="24" fill="#FFFFFF">Android 6+</text>
+    <text x="172" y="65" class="f-sans" font-size="12" fill="#9A9A9A">API 23~35 지원</text>
+
+    <!-- Metric 3: High Refresh Engine -->
+    <rect x="312" y="0" width="146" height="82" fill="#121212" stroke="#262626" stroke-width="1"/>
+    <rect x="312" y="0" width="146" height="3" fill="#109E3A"/>
+    <text x="328" y="40" class="f-light" font-size="26" fill="#FFFFFF">185 Hz</text>
+    <text x="328" y="65" class="f-sans" font-size="12" fill="#9A9A9A">MetroCore 엔진</text>
+
+    <!-- Metric 4: Zero Ads -->
+    <rect x="468" y="0" width="146" height="82" fill="#121212" stroke="#262626" stroke-width="1"/>
+    <rect x="468" y="0" width="146" height="3" fill="#FA6800"/>
+    <text x="484" y="40" class="f-light" font-size="24" fill="#FFFFFF">광고 0%</text>
+    <text x="484" y="65" class="f-sans" font-size="12" fill="#9A9A9A">100% 무료 공개</text>
+  </g>
+
+  <!-- Right Column: Exact 416x278 WP8.1 Start Screen Live Tile Cluster (x=728..1144, y=52..330) -->
+  <g transform="translate(728, 52)">
+    <!-- Row 1 Left: Wide Phone Live Tile (274x134, Signature Emerald) -->
+    <g>
+      <rect x="0" y="0" width="274" height="134" fill="#109E3A"/>
+      <rect x="0" y="0" width="274" height="2" fill="#FFFFFF" opacity="0.22"/>
+      <!-- WP8 Handset Glyph + Light Missed Counter -->
+      <g transform="translate(88, 28) scale(2.55)">
+        <path d="M5.6 3.2 L9.4 3.2 L10.8 8.6 L8.1 10.2 C9.4 12.9 11.1 14.6 13.8 15.9 L15.4 13.2 L20.8 14.6 L20.8 18.4 C20.8 20.0 19.4 21.0 17.6 20.8 C9.8 20.0 4.0 14.2 3.2 6.4 C3.0 4.6 4.0 3.2 5.6 3.2 Z" fill="#FFFFFF"/>
+      </g>
+      <text x="164" y="80" class="f-light" font-size="48" fill="#FFFFFF">2</text>
+      <text x="14" y="120" class="f-sans" font-size="13.5" fill="#FFFFFF">전화</text>
+    </g>
+
+    <!-- Row 1 Right: WP8 People Hub 3x3 Live Mosaic Tile (132x134, Pure Black Gaps) -->
+    <g transform="translate(284, 0)">
+      <rect x="0" y="0" width="132" height="134" fill="#000000"/>
+      <!-- 3x3 Sharp 0dp Mosaic Cells (42x42 with 3px black gaps) -->
+      <!-- Row 1 -->
+      <rect x="0" y="0" width="42" height="43" fill="#0050EF"/>
+      <text x="21" y="29" text-anchor="middle" class="f-light" font-size="20" fill="#FFFFFF">김</text>
+      <rect x="45" y="0" width="42" height="43" fill="#003EC2"/>
+      <text x="66" y="29" text-anchor="middle" class="f-light" font-size="20" fill="#FFFFFF">박</text>
+      <rect x="90" y="0" width="42" height="43" fill="#1BA1E2"/>
+      <text x="111" y="29" text-anchor="middle" class="f-light" font-size="20" fill="#FFFFFF">이</text>
+      <!-- Row 2 -->
+      <rect x="0" y="46" width="42" height="43" fill="#003EC2"/>
+      <text x="21" y="75" text-anchor="middle" class="f-light" font-size="20" fill="#FFFFFF">A</text>
+      <rect x="45" y="46" width="42" height="43" fill="#0050EF"/>
+      <text x="66" y="75" text-anchor="middle" class="f-light" font-size="20" fill="#FFFFFF">정</text>
+      <rect x="90" y="46" width="42" height="43" fill="#0044CC"/>
+      <text x="111" y="75" text-anchor="middle" class="f-light" font-size="20" fill="#FFFFFF">최</text>
+      <!-- Row 3 -->
+      <rect x="0" y="92" width="42" height="42" fill="#00319E"/>
+      <rect x="45" y="92" width="42" height="42" fill="#002A85"/>
+      <rect x="90" y="92" width="42" height="42" fill="#003EC2"/>
+      <!-- Bottom Subtle Scrim & Label -->
+      <rect x="0" y="98" width="132" height="36" fill="#000000" opacity="0.42"/>
+      <text x="11" y="122" class="f-sans" font-size="13.5" fill="#FFFFFF">피플</text>
+    </g>
+
+    <!-- Row 2 Left: Keypad T9 Tile (132x134, Cyan) -->
+    <g transform="translate(0, 144)">
+      <rect x="0" y="0" width="132" height="134" fill="#1BA1E2"/>
+      <rect x="0" y="0" width="132" height="2" fill="#FFFFFF" opacity="0.22"/>
+      <g transform="translate(40, 28)" fill="#FFFFFF">
+        <rect x="0" y="0" width="12" height="12"/>
+        <rect x="20" y="0" width="12" height="12"/>
+        <rect x="40" y="0" width="12" height="12"/>
+        <rect x="0" y="20" width="12" height="12"/>
+        <rect x="20" y="20" width="12" height="12"/>
+        <rect x="40" y="20" width="12" height="12"/>
+        <rect x="0" y="40" width="12" height="12"/>
+        <rect x="20" y="40" width="12" height="12"/>
+        <rect x="40" y="40" width="12" height="12"/>
+      </g>
+      <text x="14" y="120" class="f-sans" font-size="13.5" fill="#FFFFFF">초성 T9</text>
+    </g>
+
+    <!-- Row 2 Mid: Speed Dial Tile (132x134, Orange) -->
+    <g transform="translate(142, 144)">
+      <rect x="0" y="0" width="132" height="134" fill="#FA6800"/>
+      <rect x="0" y="0" width="132" height="2" fill="#FFFFFF" opacity="0.22"/>
+      <text x="98" y="44" class="f-light" font-size="36" fill="#FFFFFF" opacity="0.30">1</text>
+      <g transform="translate(40, 30) scale(2.15)">
+        <polygon points="12,2.5 14.3,9.2 21.5,9.2 15.6,13.4 17.8,20.2 12,16.0 6.2,20.2 8.4,13.4 2.5,9.2 9.7,9.2" fill="#FFFFFF"/>
+      </g>
+      <text x="14" y="120" class="f-sans" font-size="13.5" fill="#FFFFFF">단축번호</text>
+    </g>
+
+    <!-- Row 2 Right: 20 Official Accents Tile (132x134, Magenta) -->
+    <g transform="translate(284, 144)">
+      <rect x="0" y="0" width="132" height="134" fill="#D80073"/>
+      <rect x="0" y="0" width="132" height="2" fill="#FFFFFF" opacity="0.22"/>
+      <g transform="translate(38, 28)">
+        <rect x="0" y="0" width="25" height="25" fill="#A4C400"/>
+        <rect x="31" y="0" width="25" height="25" fill="#1BA1E2"/>
+        <rect x="0" y="31" width="25" height="25" fill="#0050EF"/>
+        <rect x="31" y="31" width="25" height="25" fill="#FFFFFF"/>
+      </g>
+      <text x="14" y="120" class="f-sans" font-size="13.5" fill="#FFFFFF">20색 테마</text>
+    </g>
+  </g>
+
+  <!-- Outer Crisp 1px Frame -->
+  <rect x="0.5" y="0.5" width="1199" height="379" fill="none" stroke="#242424" stroke-width="1"/>
 </svg>

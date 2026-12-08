@@ -1,87 +1,130 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 356" width="1200" height="356" role="img" aria-label="Windows Phone 8.1 Live Tile Feature Grid">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 384" width="1200" height="384" role="img" aria-label="MetroDialer v2.0.0 Windows Phone 8.1 Feature Grid">
   <defs>
     <style>
-      .f-sans { font-family: 'Segoe UI', 'Malgun Gothic', 'Apple SD Gothic Neo', -apple-system, sans-serif; }
-      .f-light { font-family: 'Segoe UI Light', 'Segoe UI', 'Malgun Gothic', sans-serif; font-weight: 200; }
-      .f-semi { font-family: 'Segoe UI Semibold', 'Segoe UI', 'Malgun Gothic', sans-serif; font-weight: 600; }
+      .f-sans { font-family: 'Segoe UI', 'Malgun Gothic', 'Apple SD Gothic Neo', 'Noto Sans KR', -apple-system, sans-serif; }
+      .f-light { font-family: 'Segoe UI Light', 'Segoe UI', 'Malgun Gothic', 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif; font-weight: 200; }
+      .f-semi { font-family: 'Segoe UI Semibold', 'Segoe UI', 'Malgun Gothic', 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif; font-weight: 600; }
     </style>
   </defs>
 
-  <!-- Pure Black WP8 Start Canvas -->
-  <rect x="0" y="0" width="1200" height="356" fill="#000000"/>
+  <!-- Pure WP8 OLED Black Canvas with Crisp 1px Frame -->
+  <rect x="0" y="0" width="1200" height="384" fill="#000000"/>
 
-  <!-- Row 1 (3 Metro Feature Tiles, 12px WP8 gap) -->
-  <!-- Tile 1: Cobalt - Infinite Ring Pivot -->
+  <!-- ROW 1 (y=20..186, 3 tiles x 376px width, 12px WP8 gutters) -->
+
+  <!-- Tile 1: HERO COBALT — Built-in WP8.1 People Hub -->
   <g transform="translate(24, 20)">
-    <rect x="0" y="0" width="376" height="152" fill="#0050EF"/>
-    <g transform="translate(306, 22)" stroke="#FFFFFF" stroke-width="2.2" fill="none" stroke-linecap="butt" stroke-linejoin="miter" opacity="0.88">
-      <rect x="0" y="0" width="44" height="30"/>
-      <path d="M12 15 L32 15 M25 8 L32 15 L25 22"/>
+    <rect x="0" y="0" width="376" height="166" fill="#0050EF"/>
+    <rect x="0" y="0" width="376" height="2" fill="#FFFFFF" opacity="0.24"/>
+    <!-- 3x3 Mini Mosaic Icon Badge -->
+    <g transform="translate(310, 20)">
+      <rect x="0" y="0" width="44" height="44" fill="#0038AD"/>
+      <g transform="translate(8, 8)" fill="#FFFFFF">
+        <rect x="0" y="0" width="8" height="8"/>
+        <rect x="10" y="0" width="8" height="8" opacity="0.65"/>
+        <rect x="20" y="0" width="8" height="8"/>
+        <rect x="0" y="10" width="8" height="8" opacity="0.65"/>
+        <rect x="10" y="10" width="8" height="8"/>
+        <rect x="20" y="10" width="8" height="8" opacity="0.65"/>
+        <rect x="0" y="20" width="8" height="8"/>
+        <rect x="10" y="20" width="8" height="8" opacity="0.45"/>
+        <rect x="20" y="20" width="8" height="8"/>
+      </g>
     </g>
-    <text x="22" y="42" class="f-semi" font-size="11.5" fill="#CFE0FF" letter-spacing="1.6">PIVOT ENGINE</text>
-    <text x="22" y="96" class="f-light" font-size="28" fill="#FFFFFF">무한 순환 링 피벗</text>
-    <text x="22" y="128" class="f-sans" font-size="13.5" fill="#E3ECFF">키패드 / 최근 통화 / 연락처 / 단축번호 1:1 트래킹</text>
+    <text x="24" y="40" class="f-semi" font-size="11.5" fill="#CFE0FF" letter-spacing="1.8">NEW v2.0 · PEOPLE HUB</text>
+    <text x="24" y="88" class="f-light" font-size="27" fill="#FFFFFF">자체 피플 허브</text>
+    <text x="24" y="122" class="f-sans" font-size="13.5" fill="#E6EEFF">3×2 라이브 타일 모자이크 · 피플 상세 카드</text>
+    <text x="24" y="143" class="f-sans" font-size="13.5" fill="#CBE0FF">외부 앱 없이 연락처 추가 · 수정 · 삭제</text>
   </g>
 
-  <!-- Tile 2: Cyan - T9 Korean Choseong Search -->
+  <!-- Tile 2: DARK + CYAN — Instant Korean T9 Search -->
   <g transform="translate(412, 20)">
-    <rect x="0" y="0" width="376" height="152" fill="#1BA1E2"/>
-    <g transform="translate(310, 22)" stroke="#FFFFFF" stroke-width="2.4" fill="none" stroke-linecap="butt" stroke-linejoin="miter" opacity="0.9">
-      <circle cx="24" cy="14" r="11"/>
-      <line x1="16" y1="22" x2="4" y2="34"/>
+    <rect x="0" y="0" width="376" height="166" fill="#111111" stroke="#242424" stroke-width="1"/>
+    <rect x="0" y="0" width="376" height="4" fill="#1BA1E2"/>
+    <g transform="translate(310, 22)">
+      <rect x="0" y="0" width="44" height="44" fill="#1BA1E2"/>
+      <g transform="translate(10, 10)" stroke="#FFFFFF" stroke-width="2.2" fill="none" stroke-linecap="butt">
+        <circle cx="13" cy="9" r="7"/>
+        <line x1="8" y1="14" x2="2" y2="21"/>
+      </g>
     </g>
-    <text x="22" y="42" class="f-semi" font-size="11.5" fill="#DAF4FF" letter-spacing="1.6">INSTANT SEARCH</text>
-    <text x="22" y="96" class="f-light" font-size="28" fill="#FFFFFF">한글 초성 T9 검색</text>
-    <text x="22" y="128" class="f-sans" font-size="13.5" fill="#EAF9FF">초성/영문 실시간 매칭, 자동 하이픈, 비동기 DTMF</text>
+    <text x="24" y="40" class="f-semi" font-size="11.5" fill="#1BA1E2" letter-spacing="1.8">INSTANT T9 SEARCH</text>
+    <text x="24" y="88" class="f-light" font-size="27" fill="#FFFFFF">한글 초성 T9 검색</text>
+    <text x="24" y="122" class="f-sans" font-size="13.5" fill="#CCCCCC">3,000명 4.6ms 초성 · 영문 실시간 매칭</text>
+    <text x="24" y="143" class="f-sans" font-size="13.5" fill="#8C8C8C">한국 번호 자동 하이픈 · 비동기 DTMF</text>
   </g>
 
-  <!-- Tile 3: Emerald - Native InCallService -->
+  <!-- Tile 3: DARK + ORANGE — WP8 InCall & Silent Recording -->
   <g transform="translate(800, 20)">
-    <rect x="0" y="0" width="376" height="152" fill="#008A00"/>
-    <g transform="translate(316, 20) scale(1.7)" opacity="0.9">
-      <path d="M5.6 3.2 L9.4 3.2 L10.8 8.6 L8.1 10.2 C9.4 12.9 11.1 14.6 13.8 15.9 L15.4 13.2 L20.8 14.6 L20.8 18.4 C20.8 20.0 19.4 21.0 17.6 20.8 C9.8 20.0 4.0 14.2 3.2 6.4 C3.0 4.6 4.0 3.2 5.6 3.2 Z" fill="#FFFFFF"/>
+    <rect x="0" y="0" width="376" height="166" fill="#111111" stroke="#242424" stroke-width="1"/>
+    <rect x="0" y="0" width="376" height="4" fill="#FA6800"/>
+    <g transform="translate(310, 22)">
+      <rect x="0" y="0" width="44" height="44" fill="#FA6800"/>
+      <g transform="translate(9, 9) scale(1.12)">
+        <path d="M5.6 3.2 L9.4 3.2 L10.8 8.6 L8.1 10.2 C9.4 12.9 11.1 14.6 13.8 15.9 L15.4 13.2 L20.8 14.6 L20.8 18.4 C20.8 20.0 19.4 21.0 17.6 20.8 C9.8 20.0 4.0 14.2 3.2 6.4 C3.0 4.6 4.0 3.2 5.6 3.2 Z" fill="#FFFFFF"/>
+      </g>
     </g>
-    <text x="22" y="42" class="f-semi" font-size="11.5" fill="#C9F7C9" letter-spacing="1.6">TELECOM INCALL</text>
-    <text x="22" y="96" class="f-light" font-size="28" fill="#FFFFFF">위로 밀어 수신 &amp; 문자 거절</text>
-    <text x="22" y="128" class="f-sans" font-size="13.5" fill="#E3FFE3">WP8 수신 제스처, 빠른 답장, 연결 진동, 근접 센서</text>
+    <text x="24" y="40" class="f-semi" font-size="11.5" fill="#FA6800" letter-spacing="1.8">TELECOM &amp; RECORD</text>
+    <text x="24" y="88" class="f-light" font-size="27" fill="#FFFFFF">WP8 수신 &amp; 무고지 녹음</text>
+    <text x="24" y="122" class="f-sans" font-size="13.5" fill="#CCCCCC">위로 밀어 받기 · 빠른 문자 거절 커튼</text>
+    <text x="24" y="143" class="f-sans" font-size="13.5" fill="#8C8C8C">자동/수동 무고지 녹음 · 실시간 AGC 증폭</text>
   </g>
 
-  <!-- Row 2 (3 Metro Feature Tiles) -->
-  <!-- Tile 4: Orange - 3D Flip Live Tiles -->
-  <g transform="translate(24, 184)">
-    <rect x="0" y="0" width="376" height="152" fill="#FA6800"/>
-    <g transform="translate(312, 22)" fill="#FFFFFF" opacity="0.9">
-      <rect x="0" y="0" width="38" height="17"/>
-      <rect x="0" y="21" width="17" height="17"/>
-      <rect x="21" y="21" width="17" height="17"/>
+  <!-- ROW 2 (y=198..364) -->
+
+  <!-- Tile 4: DARK + MAGENTA — MetroCore Turbo v2 185Hz -->
+  <g transform="translate(24, 198)">
+    <rect x="0" y="0" width="376" height="166" fill="#111111" stroke="#242424" stroke-width="1"/>
+    <rect x="0" y="0" width="376" height="4" fill="#D80073"/>
+    <g transform="translate(310, 22)">
+      <rect x="0" y="0" width="44" height="44" fill="#D80073"/>
+      <g transform="translate(9, 10)" stroke="#FFFFFF" stroke-width="2" fill="none" stroke-linecap="butt">
+        <polygon points="3,3 23,0 23,24 3,21"/>
+        <line x1="8" y1="9" x2="18" y2="9"/>
+        <line x1="8" y1="15" x2="16" y2="15"/>
+      </g>
     </g>
-    <text x="22" y="42" class="f-semi" font-size="11.5" fill="#FFE4CE" letter-spacing="1.6">PEOPLE HUB &amp; 0DP WIDGETS</text>
-    <text x="22" y="96" class="f-light" font-size="28" fill="#FFFFFF">자체 피플 허브 &amp; 0dp 위젯</text>
-    <text x="22" y="128" class="f-sans" font-size="13.5" fill="#FFF0E3">라이브 타일 자체 연락처 CRUD + 홈 화면 0dp 3종 타일</text>
+    <text x="24" y="40" class="f-semi" font-size="11.5" fill="#E83E98" letter-spacing="1.8">METROCORE TURBO v2</text>
+    <text x="24" y="88" class="f-light" font-size="27" fill="#FFFFFF">185Hz 고속 물리 엔진</text>
+    <text x="24" y="122" class="f-sans" font-size="13.5" fill="#CCCCCC">ADPF · 1024-LUT · 오프스레드 GPU 캐시</text>
+    <text x="24" y="143" class="f-sans" font-size="13.5" fill="#8C8C8C">방향성 3D 틸트 · 무한 순환 링 피벗</text>
   </g>
 
-  <!-- Tile 5: Magenta - WP8 3D Motion & Jump List -->
-  <g transform="translate(412, 184)">
-    <rect x="0" y="0" width="376" height="152" fill="#D80073"/>
-    <g transform="translate(312, 22)" stroke="#FFFFFF" stroke-width="2" fill="none" opacity="0.9">
-      <polygon points="4,4 38,0 38,34 4,30"/>
-      <line x1="14" y1="12" x2="28" y2="12"/>
-      <line x1="14" y1="20" x2="26" y2="20"/>
+  <!-- Tile 5: HERO EMERALD — Sharp 0dp 3 Home Widgets -->
+  <g transform="translate(412, 198)">
+    <rect x="0" y="0" width="376" height="166" fill="#109E3A"/>
+    <rect x="0" y="0" width="376" height="2" fill="#FFFFFF" opacity="0.24"/>
+    <g transform="translate(310, 20)">
+      <rect x="0" y="0" width="44" height="44" fill="#0B7B2B"/>
+      <g transform="translate(8, 8)" fill="#FFFFFF">
+        <rect x="0" y="0" width="28" height="12"/>
+        <rect x="0" y="16" width="12" height="12"/>
+        <rect x="16" y="16" width="12" height="12" opacity="0.72"/>
+      </g>
     </g>
-    <text x="22" y="42" class="f-semi" font-size="11.5" fill="#FFD1EA" letter-spacing="1.6">WP8 PHYSICS</text>
-    <text x="22" y="96" class="f-light" font-size="28" fill="#FFFFFF">3D 물리 모션 &amp; 점프 리스트</text>
-    <text x="22" y="128" class="f-sans" font-size="13.5" fill="#FFE6F3">방향성 3D 틸트, 턴스타일/깃털 전환, 스위블 캐스케이드</text>
+    <text x="24" y="40" class="f-semi" font-size="11.5" fill="#D1FCE0" letter-spacing="1.8">UPGRADED v2.0 · 0DP TILES</text>
+    <text x="24" y="88" class="f-light" font-size="27" fill="#FFFFFF">각진 0dp 홈 위젯 3종</text>
+    <text x="24" y="122" class="f-sans" font-size="13.5" fill="#E8FFF0">WP8 피플 3×3 모자이크 · 전화 · 단축</text>
+    <text x="24" y="143" class="f-sans" font-size="13.5" fill="#CCF8DA">전면↔후면 자동 플립 · 원터치 발신</text>
   </g>
 
-  <!-- Tile 6: Teal - Offline Security & 20 Accents -->
-  <g transform="translate(800, 184)">
-    <rect x="0" y="0" width="376" height="152" fill="#00ABA9"/>
-    <g transform="translate(314, 20)" stroke="#FFFFFF" stroke-width="2.2" fill="none" stroke-linecap="butt" stroke-linejoin="miter" opacity="0.92">
-      <path d="M18 2 L34 8 L34 20 C34 30 26 36 18 40 C10 36 2 30 2 20 L2 8 Z"/>
-      <polyline points="11,20 16,25 26,15"/>
+  <!-- Tile 6: DARK + TEAL — Foldable 2-Pane & 20 Themes -->
+  <g transform="translate(800, 198)">
+    <rect x="0" y="0" width="376" height="166" fill="#111111" stroke="#242424" stroke-width="1"/>
+    <rect x="0" y="0" width="376" height="4" fill="#00ABA9"/>
+    <g transform="translate(310, 22)">
+      <rect x="0" y="0" width="44" height="44" fill="#00ABA9"/>
+      <g transform="translate(8, 10)" stroke="#FFFFFF" stroke-width="2" fill="none" stroke-linecap="butt">
+        <rect x="0" y="0" width="11" height="24"/>
+        <rect x="15" y="0" width="13" height="24"/>
+      </g>
     </g>
-    <text x="22" y="42" class="f-semi" font-size="11.5" fill="#CCFBF9" letter-spacing="1.6">185HZ METROCORE</text>
-    <text x="22" y="96" class="f-light" font-size="28" fill="#FFFFFF">185Hz 고속 엔진 &amp; 스팸 차단</text>
-    <text x="22" y="128" class="f-sans" font-size="13.5" fill="#E3FFFE">최대 185Hz 자동 잠금 해제, 1024-LUT, OS 스팸 차단</text>
+    <text x="24" y="40" class="f-semi" font-size="11.5" fill="#00C4C1" letter-spacing="1.8">FOLDABLE &amp; 20 ACCENTS</text>
+    <text x="24" y="88" class="f-light" font-size="27" fill="#FFFFFF">폴더블 2단 분할 &amp; 20색</text>
+    <text x="24" y="122" class="f-sans" font-size="13.5" fill="#CCCCCC">4:3 와이드 · 1:1 폴드 · 가로 2단 분할</text>
+    <text x="24" y="143" class="f-sans" font-size="13.5" fill="#8C8C8C">WP8 공식 20색 액센트 · 다크/라이트</text>
   </g>
+
+  <!-- Outer Crisp 1px Frame -->
+  <rect x="0.5" y="0.5" width="1199" height="383" fill="none" stroke="#242424" stroke-width="1"/>
 </svg>

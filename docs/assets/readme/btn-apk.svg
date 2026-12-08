@@ -1,17 +1,31 @@
-﻿<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 72" width="380" height="72" role="img" aria-label="Direct Download MetroDialer v2.0.0 APK">
+﻿<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 396 74" width="396" height="74" role="img" aria-label="Direct Download MetroDialer v2.0.0 APK">
   <defs>
     <style>
-      .f-sans { font-family: 'Segoe UI', 'Malgun Gothic', 'Apple SD Gothic Neo', sans-serif; }
-      .f-semi { font-family: 'Segoe UI Semibold', 'Segoe UI', 'Malgun Gothic', sans-serif; font-weight: 600; }
+      .f-sans { font-family: 'Segoe UI', 'Malgun Gothic', 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif; }
+      .f-semi { font-family: 'Segoe UI Semibold', 'Segoe UI', 'Malgun Gothic', 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif; font-weight: 600; }
     </style>
   </defs>
-  <rect x="0" y="0" width="380" height="72" fill="#008A00"/>
-  <rect x="0" y="0" width="6" height="72" fill="#60A917"/>
-  <g transform="translate(24, 20)" stroke="#FFFFFF" stroke-width="2.4" fill="none" stroke-linecap="butt" stroke-linejoin="miter">
-    <line x1="13" y1="2" x2="13" y2="21"/>
-    <polyline points="6,14 13,21 20,14"/>
-    <line x1="3" y1="27" x2="23" y2="27"/>
+
+  <!-- Sharp 0dp WP8 Emerald Action Tile -->
+  <rect x="0" y="0" width="396" height="74" fill="#109E3A"/>
+  <rect x="0" y="0" width="396" height="2" fill="#FFFFFF" opacity="0.22"/>
+  <rect x="0" y="0" width="5" height="74" fill="#46D66E"/>
+
+  <!-- Left Icon Box -->
+  <rect x="18" y="15" width="44" height="44" fill="#0B7D2C"/>
+  <g transform="translate(27, 23)" stroke="#FFFFFF" stroke-width="2.2" fill="none" stroke-linecap="butt" stroke-linejoin="miter">
+    <line x1="13" y1="2" x2="13" y2="19"/>
+    <polyline points="6,12 13,19 20,12"/>
+    <line x1="3" y1="25" x2="23" y2="25"/>
   </g>
-  <text x="66" y="34" class="f-semi" font-size="17" fill="#FFFFFF">MetroDialer v2.0.0 APK 받기</text>
-  <text x="66" y="54" class="f-sans" font-size="12" fill="#D5F9D5">1.24 MB  /  Android 6.0+  /  피플 허브 &amp; 0dp 위젯</text>
+
+  <!-- Title & Spec -->
+  <text x="76" y="34" class="f-semi" font-size="16.5" fill="#FFFFFF">MetroDialer v2.0.0 APK 받기</text>
+  <text x="76" y="54" class="f-sans" font-size="12" fill="#D4F9DD">1.24 MB  ·  Android 6.0+  ·  바로 설치</text>
+
+  <!-- Right WP8 Arrow -->
+  <g transform="translate(362, 29)" stroke="#FFFFFF" stroke-width="2" fill="none" stroke-linecap="butt" stroke-linejoin="miter" opacity="0.88">
+    <line x1="0" y1="8" x2="14" y2="8"/>
+    <polyline points="8,2 14,8 8,14"/>
+  </g>
 </svg>

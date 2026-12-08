@@ -88,6 +88,7 @@ fun MetroSettingsOverlay(
     onRequestDefaultDialer: () -> Unit,
     onRequestPermissions: () -> Unit,
     onPinPhoneTile: () -> Unit = {},
+    onPinPeopleTile: () -> Unit = {},
     onOpenUpdateCheck: () -> Unit,
     onDismiss: () -> Unit
 ) {
@@ -137,7 +138,8 @@ fun MetroSettingsOverlay(
                     onUpdateSettings = onUpdateSettings,
                     onRequestDefaultDialer = onRequestDefaultDialer,
                     onRequestPermissions = onRequestPermissions,
-                    onPinPhoneTile = onPinPhoneTile
+                    onPinPhoneTile = onPinPhoneTile,
+                    onPinPeopleTile = onPinPeopleTile
                 )
 
                 1 -> RecordingTab(
@@ -183,7 +185,8 @@ private fun CallGeneralTab(
     onUpdateSettings: ((DialerSettings) -> DialerSettings) -> Unit,
     onRequestDefaultDialer: () -> Unit,
     onRequestPermissions: () -> Unit,
-    onPinPhoneTile: () -> Unit
+    onPinPhoneTile: () -> Unit,
+    onPinPeopleTile: () -> Unit
 ) {
     val colors = LocalMetroColors.current
     LazyColumn(
@@ -265,11 +268,21 @@ private fun CallGeneralTab(
                         modifier = Modifier.weight(1f)
                     )
                 }
-                MetroButton(
-                    label = "홈 화면에 전화 라이브 타일 고정",
-                    onClick = onPinPhoneTile,
-                    modifier = Modifier.fillMaxWidth()
-                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    MetroButton(
+                        label = "전화 타일 고정",
+                        onClick = onPinPhoneTile,
+                        modifier = Modifier.weight(1f)
+                    )
+                    MetroButton(
+                        label = "피플 타일 고정",
+                        onClick = onPinPeopleTile,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
             }
         }
     }

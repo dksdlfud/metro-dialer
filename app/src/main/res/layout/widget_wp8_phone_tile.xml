@@ -1,17 +1,25 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Sharp 0dp Windows Phone 8.1 Phone Live Tile (Front: Handset + Missed Count <-> Back: Latest Call) -->
+<!-- Sharp 0dp Windows Phone 8.1 Phone Live Tile (No @android:id/background so corners stay strictly 0dp) -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/widget_phone_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#0050EF">
+    android:background="#0050EF"
+    android:padding="0dp">
 
     <!-- Subtle WP8 top light bevel line (FrameLayout is @RemoteView-safe) -->
     <FrameLayout
         android:layout_width="match_parent"
         android:layout_height="2dp"
         android:layout_gravity="top"
-        android:background="#33FFFFFF" />
+        android:background="#38FFFFFF" />
+
+    <!-- Subtle WP8 bottom edge line for crisp rectangular tile definition -->
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="1.5dp"
+        android:layout_gravity="bottom"
+        android:background="#26000000" />
 
     <ViewFlipper
         android:id="@+id/widget_phone_flipper"

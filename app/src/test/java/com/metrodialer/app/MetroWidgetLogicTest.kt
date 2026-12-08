@@ -2,6 +2,8 @@ package com.metrodialer.app
 
 import com.metrodialer.app.data.CallLogItem
 import com.metrodialer.app.data.CallLogType
+import com.metrodialer.app.data.ContactItem
+import com.metrodialer.app.data.ContactPhoneLabel
 import com.metrodialer.app.widget.MetroWidgetStore
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -152,5 +154,25 @@ class MetroWidgetLogicTest {
         assertEquals(0, summary.missedCount)
         assertEquals("최근 발신", summary.backLine1)
         assertEquals("통화 2분 5초", summary.backLine3)
+    }
+
+    @Test
+    fun peopleTileSummary_emptyAndPopulatedPrioritizesFavorites() {
+        val empty = MetroWidgetStore.buildPeopleTileSummary(emptyList())
+        assertEquals(0, empty.missedCount)
+        assertEquals("피플 허브", empty.backLine1)
+
+        val contacts = listOf(
+            ContactItem("10_01011112222", "김철수", "010-1111-2222", "01011112222", isFavorite = false),
+            ContactItem("11_01033334444", "이서연", "010-3333-4444", "01033334444", isFavorite = true),
+            ContactItem("12_01055556666", "박지훈", "010-5555-6666", "01055556666", isFavorite = true)
+        )
+        val summary = MetroWidgetStore.buildPeopleTileSummary(contacts)
+        assertEquals(2, summary.missedCount)
+        assertEquals("연락처 3명", summary.backLine1)
+        assertEquals("즐겨찾기 2명", summary.backLine2)
+        assertEquals("이서연, 박지훈, 김철수", summary.backLine3)
+        assertEquals("11", contacts[1].systemContactId)
+        assertEquals(ContactPhoneLabel.WORK, ContactPhoneLabel.fromLabel("직장"))
     }
 }

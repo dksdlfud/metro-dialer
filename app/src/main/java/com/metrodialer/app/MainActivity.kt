@@ -55,6 +55,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.metrodialer.app.data.CallAutoRecordMode
+import com.metrodialer.app.data.ContactItem
 import com.metrodialer.app.engine.DisplayRefreshInfo
 import com.metrodialer.app.engine.MetroPerformanceHintEngine
 import com.metrodialer.app.engine.MetroRefreshEngine
@@ -68,6 +69,8 @@ import com.metrodialer.app.ui.adaptive.rememberAdaptiveSpec
 import com.metrodialer.app.ui.components.MetroAppBarAction
 import com.metrodialer.app.ui.components.MetroAppBarMenuItem
 import com.metrodialer.app.ui.components.MetroApplicationBar
+import com.metrodialer.app.ui.components.MetroContactDetailOverlay
+import com.metrodialer.app.ui.components.MetroContactEditorOverlay
 import com.metrodialer.app.ui.components.MetroInfoBanner
 import com.metrodialer.app.ui.components.MetroRecordingsOverlay
 import com.metrodialer.app.ui.components.MetroRingPivot
@@ -101,6 +104,7 @@ class MainActivity : ComponentActivity() {
     private val refreshInfoState = mutableStateOf(
         DisplayRefreshInfo(activeHz = 60f, maxSupportedHz = 60f, targetHz = 60f, highRefreshEnabled = true)
     )
+    private val requestedTabState = mutableStateOf<String?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -156,6 +160,8 @@ class MainActivity : ComponentActivity() {
                     accessibilityRecordingEnabled = accessibilityRecordingEnabled,
                     isDefaultDialer = isDefaultDialer,
                     canFullScreenIntent = canFullScreenIntent,
+                    requestedTab = requestedTabState.value,
+                    onConsumeRequestedTab = { requestedTabState.value = null },
                     onRefreshDialerStatus = { refreshSystemDialerStatus() },
                     hasActiveCall = activeCall != null,
                     activeCallLabel = activeCall?.let {
@@ -212,6 +218,10 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun handleDialIntent(intent: Intent?) {
+        val tab = intent?.getStringExtra(EXTRA_INITIAL_TAB)
+        if (!tab.isNullOrBlank()) {
+            requestedTabState.value = tab
+        }
         val data = intent?.data ?: return
         if (data.scheme == "tel") {
             val number = data.schemeSpecificPart.orEmpty()
@@ -219,6 +229,11 @@ class MainActivity : ComponentActivity() {
                 viewModel.setDialedNumber(number)
             }
         }
+    }
+
+    companion object {
+        const val EXTRA_INITIAL_TAB = "extra_initial_tab"
+        const val TAB_CONTACTS = "contacts"
     }
 }
 
@@ -233,6 +248,7 @@ private class DialerActions(
     val startCall: (number: String, knownName: String?, knownPhotoUri: String?) -> Unit,
     val openSms: (String) -> Unit,
     val openAddContact: (String) -> Unit,
+    val openContactDetail: (ContactItem) -> Unit,
     val copyNumber: (String) -> Unit
 )
 
@@ -243,6 +259,8 @@ private fun MetroDialerRoot(
     accessibilityRecordingEnabled: Boolean,
     isDefaultDialer: Boolean,
     canFullScreenIntent: Boolean,
+    requestedTab: String?,
+    onConsumeRequestedTab: () -> Unit,
     onRefreshDialerStatus: () -> Unit,
     hasActiveCall: Boolean,
     activeCallLabel: String?,
@@ -264,9 +282,27 @@ private fun MetroDialerRoot(
     var settingsTabOpen by remember { mutableStateOf<Int?>(null) }
     var showRecordingsOverlay by remember { mutableStateOf(false) }
     var showUpdateOverlay by remember { mutableStateOf(false) }
+    var detailContactId by remember { mutableStateOf<String?>(null) }
+    var editorVisible by remember { mutableStateOf(false) }
+    var editingContact by remember { mutableStateOf<ContactItem?>(null) }
+    var editorInitialPhone by remember { mutableStateOf("") }
     var contactsSearchVisible by remember { mutableStateOf(false) }
     var pendingCallAfterPerm by remember { mutableStateOf<Triple<String, String?, String?>?>(null) }
     val appVersion = remember { AppUpdater.getCurrentVersionName(context) }
+
+    LaunchedEffect(requestedTab, twoPane) {
+        if (requestedTab == MainActivity.TAB_CONTACTS) {
+            appBarExpanded = false
+            settingsTabOpen = null
+            showRecordingsOverlay = false
+            showUpdateOverlay = false
+            detailContactId = null
+            editorVisible = false
+            editingContact = null
+            pivotState.jumpTo(contactsPage)
+            onConsumeRequestedTab()
+        }
+    }
 
     // Keep the user on the same list page while the device is folded / unfolded.
     var wasTwoPane by remember { mutableStateOf(twoPane) }
@@ -311,6 +347,7 @@ private fun MetroDialerRoot(
     val requestDialerPermissions: () -> Unit = {
         val perms = buildList {
             add(Manifest.permission.READ_CONTACTS)
+            add(Manifest.permission.WRITE_CONTACTS)
             add(Manifest.permission.READ_CALL_LOG)
             add(Manifest.permission.WRITE_CALL_LOG)
             add(Manifest.permission.CALL_PHONE)
@@ -380,17 +417,13 @@ private fun MetroDialerRoot(
     }
 
     val openAddContact: (String) -> Unit = { number ->
-        try {
-            val insertIntent = Intent(ContactsContract.Intents.Insert.ACTION).apply {
-                type = ContactsContract.RawContacts.CONTENT_TYPE
-                if (number.isNotBlank()) {
-                    putExtra(ContactsContract.Intents.Insert.PHONE, number)
-                }
-            }
-            context.startActivity(insertIntent)
-        } catch (_: Throwable) {
-            Toast.makeText(context, "연락처 앱을 열 수 없습니다.", Toast.LENGTH_SHORT).show()
-        }
+        editingContact = null
+        editorInitialPhone = number
+        editorVisible = true
+    }
+
+    val openContactDetail: (ContactItem) -> Unit = { contact ->
+        detailContactId = contact.id
     }
 
     val copyNumber: (String) -> Unit = { number ->
@@ -404,6 +437,7 @@ private fun MetroDialerRoot(
         startCall = startCall,
         openSms = openSms,
         openAddContact = openAddContact,
+        openContactDetail = openContactDetail,
         copyNumber = copyNumber
     )
 
@@ -749,6 +783,16 @@ private fun MetroDialerRoot(
                         ).show()
                     }
                 },
+                onPinPeopleTile = {
+                    val requested = MetroWidgetUpdater.requestPinPeopleTile(context)
+                    if (!requested) {
+                        Toast.makeText(
+                            context,
+                            "홈 화면 빈 곳을 길게 눌러 위젯에서 WP8 피플 타일을 추가하세요.",
+                            Toast.LENGTH_LONG
+                        ).show()
+                    }
+                },
                 onOpenUpdateCheck = { showUpdateOverlay = true },
                 onDismiss = { settingsTabOpen = null }
             )
@@ -769,6 +813,118 @@ private fun MetroDialerRoot(
         ) {
             MetroUpdateOverlay(
                 onDismiss = { showUpdateOverlay = false }
+            )
+        }
+
+        val liveDetailContact = detailContactId?.let { id ->
+            uiState.contacts.firstOrNull { it.id == id }
+        }
+        var lastDetailContact by remember { mutableStateOf<ContactItem?>(null) }
+        if (liveDetailContact != null) {
+            lastDetailContact = liveDetailContact
+        }
+
+        MetroTurnstileOverlayHost(
+            visible = liveDetailContact != null,
+            modifier = Modifier.fillMaxSize()
+        ) {
+            val current = liveDetailContact ?: lastDetailContact
+            if (current != null) {
+                MetroContactDetailOverlay(
+                    contact = current,
+                    callLogs = uiState.callLogs,
+                    onCall = { startCall(current.phoneNumber, current.name, current.photoUri) },
+                    onSms = { openSms(current.phoneNumber) },
+                    onEditInKeypad = {
+                        detailContactId = null
+                        viewModel.setDialedNumber(current.phoneNumber)
+                        if (!twoPane) singleState.flyToPage(0)
+                    },
+                    onPinToSpeedDial = {
+                        val slot = viewModel.pinContactToFirstEmptySlot(current)
+                        Toast.makeText(context, "${current.name}님을 단축번호 ${slot}번에 등록했습니다.", Toast.LENGTH_SHORT).show()
+                    },
+                    onPinToHomeTile = {
+                        val requested = MetroWidgetUpdater.requestPinSpeedDialTile(
+                            context,
+                            PinnedContactWidgetConfig(current.name, current.phoneNumber, current.photoUri)
+                        )
+                        if (!requested) {
+                            Toast.makeText(context, "홈 화면 빈 곳을 길게 눌러 WP8 단축 타일을 추가하세요.", Toast.LENGTH_LONG).show()
+                        }
+                    },
+                    onToggleFavorite = {
+                        if (!viewModel.hasWriteContactsPermission()) {
+                            requestDialerPermissions()
+                        } else {
+                            viewModel.toggleContactFavorite(current) { ok ->
+                                if (!ok) {
+                                    Toast.makeText(context, "즐겨찾기 변경에 실패했습니다.", Toast.LENGTH_SHORT).show()
+                                }
+                            }
+                        }
+                    },
+                    onEdit = {
+                        editingContact = current
+                        editorInitialPhone = current.phoneNumber
+                        editorVisible = true
+                    },
+                    onDelete = {
+                        if (!viewModel.hasWriteContactsPermission()) {
+                            requestDialerPermissions()
+                        } else {
+                            viewModel.deleteContact(current) { ok ->
+                                if (ok) {
+                                    detailContactId = null
+                                    Toast.makeText(context, "${current.name} 연락처를 삭제했습니다.", Toast.LENGTH_SHORT).show()
+                                } else {
+                                    Toast.makeText(context, "연락처 삭제 권한을 확인하세요.", Toast.LENGTH_SHORT).show()
+                                }
+                            }
+                        }
+                    },
+                    onCopyNumber = { copyNumber(current.phoneNumber) },
+                    onDismiss = { detailContactId = null }
+                )
+            }
+        }
+
+        MetroTurnstileOverlayHost(
+            visible = editorVisible,
+            modifier = Modifier.fillMaxSize()
+        ) {
+            MetroContactEditorOverlay(
+                editingContact = editingContact,
+                initialPhoneNumber = editorInitialPhone,
+                onSave = { name, phone, label, isFav ->
+                    if (!viewModel.hasWriteContactsPermission()) {
+                        Toast.makeText(context, "연락처 쓰기 권한을 허용해 주세요.", Toast.LENGTH_SHORT).show()
+                        requestDialerPermissions()
+                    } else {
+                        val target = editingContact
+                        if (target == null) {
+                            viewModel.createContact(name, phone, label, isFav) { ok ->
+                                if (ok) {
+                                    editorVisible = false
+                                    Toast.makeText(context, "${name} 연락처를 저장했습니다.", Toast.LENGTH_SHORT).show()
+                                } else {
+                                    Toast.makeText(context, "연락처 저장에 실패했습니다.", Toast.LENGTH_SHORT).show()
+                                }
+                            }
+                        } else {
+                            viewModel.updateContact(target, name, phone, label, isFav) { ok ->
+                                if (ok) {
+                                    editorVisible = false
+                                    detailContactId = null
+                                    Toast.makeText(context, "${name} 연락처를 수정했습니다.", Toast.LENGTH_SHORT).show()
+                                } else {
+                                    Toast.makeText(context, "연락처 수정에 실패했습니다.", Toast.LENGTH_SHORT).show()
+                                }
+                            }
+                        }
+                    }
+                },
+                onDismiss = { editorVisible = false }
             )
         }
     }
@@ -915,6 +1071,8 @@ private fun ContactsPage(
         visitTrigger = visitTrigger,
         onRequestPermissions = actions.requestPermissions,
         onCallContact = { contact -> actions.startCall(contact.phoneNumber, contact.name, contact.photoUri) },
+        onOpenContactDetail = actions.openContactDetail,
+        onAddNewContact = { actions.openAddContact("") },
         onSendSms = actions.openSms,
         onEditInKeypad = onEditInKeypad,
         onPinToSpeedDial = { contact ->

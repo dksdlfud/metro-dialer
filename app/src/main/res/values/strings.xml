@@ -5,4 +5,5 @@
     <string name="recording_accessibility_desc">통화 중 안드로이드 오디오 동시 녹음을 유지하기 위한 선택 도우미입니다.</string>
     <string name="widget_phone_label">WP8 전화 타일</string>
     <string name="widget_speed_label">WP8 단축 타일</string>
+    <string name="widget_people_label">WP8 피플 타일</string>
 </resources>

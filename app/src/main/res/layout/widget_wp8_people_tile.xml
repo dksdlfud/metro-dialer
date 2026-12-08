@@ -1,0 +1,123 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Sharp 0dp Windows Phone 8.1 People Hub 3x3 Live Tile Widget (No @android:id/background so corners stay strictly 0dp!) -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_people_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#000000"
+    android:padding="0dp">
+
+    <ViewFlipper
+        android:id="@+id/widget_people_flipper"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:autoStart="true"
+        android:flipInterval="5800"
+        android:inAnimation="@anim/wp8_tile_flip_in"
+        android:outAnimation="@anim/wp8_tile_flip_out">
+
+        <!-- FRONT FACE: Full-bleed Sharp 0dp 3x3 Contact Mosaic Bitmap + Bottom Scrim + Caption -->
+        <RelativeLayout
+            android:id="@+id/widget_people_front"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:padding="0dp">
+
+            <ImageView
+                android:id="@+id/widget_people_mosaic"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:contentDescription="@string/widget_people_label"
+                android:scaleType="centerCrop" />
+
+            <FrameLayout
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:background="@drawable/wp8_photo_scrim" />
+
+            <!-- Top WP8 crisp bevel -->
+            <FrameLayout
+                android:layout_width="match_parent"
+                android:layout_height="2dp"
+                android:layout_alignParentTop="true"
+                android:background="#33FFFFFF" />
+
+            <TextView
+                android:id="@+id/widget_people_front_title"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_alignParentBottom="true"
+                android:layout_alignParentStart="true"
+                android:ellipsize="none"
+                android:fontFamily="sans-serif"
+                android:paddingBottom="10dp"
+                android:paddingEnd="12dp"
+                android:paddingStart="12dp"
+                android:singleLine="true"
+                android:text="피플"
+                android:textColor="#FFFFFFFF"
+                android:textSize="14sp" />
+        </RelativeLayout>
+
+        <!-- BACK FACE: Solid Sharp 0dp Accent Tile with Live Contacts & Favorites Count -->
+        <RelativeLayout
+            android:id="@+id/widget_people_back"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:background="#0050EF"
+            android:padding="12dp">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_alignParentTop="true"
+                android:orientation="vertical">
+
+                <TextView
+                    android:id="@+id/widget_people_back_line1"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:ellipsize="end"
+                    android:fontFamily="sans-serif-light"
+                    android:maxLines="1"
+                    android:textColor="#FFFFFFFF"
+                    android:textSize="17sp" />
+
+                <TextView
+                    android:id="@+id/widget_people_back_line2"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:ellipsize="end"
+                    android:fontFamily="sans-serif"
+                    android:maxLines="1"
+                    android:textColor="#E6FFFFFF"
+                    android:textSize="13sp" />
+
+                <TextView
+                    android:id="@+id/widget_people_back_line3"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:ellipsize="end"
+                    android:fontFamily="sans-serif"
+                    android:maxLines="1"
+                    android:textColor="#CCFFFFFF"
+                    android:textSize="12sp" />
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/widget_people_back_title"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_alignParentBottom="true"
+                android:layout_alignParentStart="true"
+                android:ellipsize="none"
+                android:fontFamily="sans-serif-medium"
+                android:singleLine="true"
+                android:text="피플"
+                android:textColor="#EFFFFFFF"
+                android:textSize="13sp" />
+        </RelativeLayout>
+    </ViewFlipper>
+</FrameLayout>

@@ -9,6 +9,18 @@ enum class CallLogType {
     REJECTED
 }
 
+enum class ContactPhoneLabel(val label: String, val androidPhoneType: Int) {
+    MOBILE("휴대전화", 2),
+    HOME("집", 1),
+    WORK("직장", 3),
+    MAIN("대표번호", 12);
+
+    companion object {
+        fun fromLabel(label: String?): ContactPhoneLabel =
+            entries.firstOrNull { it.label == label } ?: MOBILE
+    }
+}
+
 @Immutable
 data class ContactItem(
     val id: String,
@@ -18,7 +30,11 @@ data class ContactItem(
     val label: String = "휴대전화",
     val isFavorite: Boolean = false,
     val photoUri: String? = null
-)
+) {
+    /** System ContactsContract.Contacts._ID extracted from the composite `${contactId}_${normalized}` key. */
+    val systemContactId: String
+        get() = id.substringBefore("_")
+}
 
 @Immutable
 data class CallLogItem(

@@ -3,6 +3,7 @@ package com.metrodialer.app.widget
 import android.content.Context
 import com.metrodialer.app.data.CallLogItem
 import com.metrodialer.app.data.CallLogType
+import com.metrodialer.app.data.ContactItem
 import com.metrodialer.app.util.PhoneFormatUtil
 
 data class PinnedContactWidgetConfig(
@@ -157,6 +158,30 @@ object MetroWidgetStore {
             backLine1 = line1,
             backLine2 = line2,
             backLine3 = line3
+        )
+    }
+
+    /** Pure-Kotlin summary builder for the WP8 People Hub 3x3 Live Tile Widget back face. */
+    fun buildPeopleTileSummary(contacts: List<ContactItem>): LiveTileWidgetSummary {
+        if (contacts.isEmpty()) {
+            return LiveTileWidgetSummary(
+                missedCount = 0,
+                hasBackContent = true,
+                backLine1 = "피플 허브",
+                backLine2 = "저장된 연락처 없음",
+                backLine3 = "눌러서 연락처 추가"
+            )
+        }
+        val favCount = contacts.count { it.isFavorite }
+        val featuredNames = (contacts.filter { it.isFavorite } + contacts.filter { !it.isFavorite })
+            .take(3)
+            .joinToString(", ") { it.name }
+        return LiveTileWidgetSummary(
+            missedCount = favCount.coerceAtMost(99),
+            hasBackContent = true,
+            backLine1 = "연락처 ${contacts.size}명",
+            backLine2 = if (favCount > 0) "즐겨찾기 ${favCount}명" else "WP8 피플 허브",
+            backLine3 = featuredNames
         )
     }
 }

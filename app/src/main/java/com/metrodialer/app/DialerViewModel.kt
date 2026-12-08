@@ -7,6 +7,7 @@ import androidx.lifecycle.viewModelScope
 import com.metrodialer.app.data.BlockedNumberItem
 import com.metrodialer.app.data.CallLogItem
 import com.metrodialer.app.data.ContactItem
+import com.metrodialer.app.data.ContactPhoneLabel
 import com.metrodialer.app.data.DialerRepository
 import com.metrodialer.app.data.DialerSettings
 import com.metrodialer.app.data.SpeedDialSlot
@@ -208,6 +209,53 @@ class DialerViewModel(application: Application) : AndroidViewModel(application) 
         repository.setSpeedDialContactId(slot, contact?.id)
         _uiState.update { state ->
             state.copy(speedDialSlots = buildSpeedDialSlots(state.contacts))
+        }
+    }
+
+    fun hasWriteContactsPermission(): Boolean = repository.hasWriteContactsPermission()
+
+    fun createContact(
+        name: String,
+        phoneNumber: String,
+        label: ContactPhoneLabel,
+        isFavorite: Boolean,
+        onDone: (Boolean) -> Unit = {}
+    ) {
+        viewModelScope.launch {
+            val ok = repository.insertContact(name, phoneNumber, label, isFavorite)
+            if (ok) refreshAll()
+            onDone(ok)
+        }
+    }
+
+    fun updateContact(
+        contact: ContactItem,
+        name: String,
+        phoneNumber: String,
+        label: ContactPhoneLabel,
+        isFavorite: Boolean,
+        onDone: (Boolean) -> Unit = {}
+    ) {
+        viewModelScope.launch {
+            val ok = repository.updateContact(contact.systemContactId, name, phoneNumber, label, isFavorite)
+            if (ok) refreshAll()
+            onDone(ok)
+        }
+    }
+
+    fun deleteContact(contact: ContactItem, onDone: (Boolean) -> Unit = {}) {
+        viewModelScope.launch {
+            val ok = repository.deleteContact(contact.systemContactId)
+            if (ok) refreshAll()
+            onDone(ok)
+        }
+    }
+
+    fun toggleContactFavorite(contact: ContactItem, onDone: (Boolean) -> Unit = {}) {
+        viewModelScope.launch {
+            val ok = repository.setContactFavorite(contact.systemContactId, !contact.isFavorite)
+            if (ok) refreshAll()
+            onDone(ok)
         }
     }
 

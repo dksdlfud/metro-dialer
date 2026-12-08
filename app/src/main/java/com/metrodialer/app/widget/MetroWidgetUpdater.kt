@@ -7,6 +7,11 @@ import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.Paint
+import android.graphics.Rect
+import android.graphics.Typeface
 import android.net.Uri
 import android.os.Build
 import android.view.View
@@ -15,6 +20,7 @@ import androidx.compose.ui.graphics.toArgb
 import com.metrodialer.app.MainActivity
 import com.metrodialer.app.R
 import com.metrodialer.app.data.CallLogItem
+import com.metrodialer.app.data.ContactItem
 import com.metrodialer.app.data.DialerRepository
 import com.metrodialer.app.util.PhoneFormatUtil
 import kotlinx.coroutines.CoroutineScope
@@ -23,8 +29,10 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 
 /**
- * Central engine for rendering & pinning sharp 0dp Windows Phone 8.1 Home Screen Live Tiles.
- * Automatically synchronizes user accent color, contact photo, missed-call counts, and call history.
+ * Central engine for rendering & pinning razor-sharp 0dp Windows Phone 8.1 Home Screen Live Tiles:
+ * - WP8 Phone Live Tile (handset + missed count <-> recent call flip)
+ * - WP8 Speed Dial Live Tile (sharp square photo/handset <-> contact call flip + 1-tap direct call)
+ * - WP8 People Hub Live Tile (3x3 sharp 0dp contact mosaic <-> contacts & favorites summary flip)
  */
 object MetroWidgetUpdater {
 
@@ -42,13 +50,18 @@ object MetroWidgetUpdater {
         val manager = AppWidgetManager.getInstance(appCtx) ?: return
         val phoneIds = manager.getAppWidgetIds(ComponentName(appCtx, MetroPhoneTileWidgetProvider::class.java))
         val speedIds = manager.getAppWidgetIds(ComponentName(appCtx, MetroSpeedDialTileWidgetProvider::class.java))
-        if (phoneIds.isEmpty() && speedIds.isEmpty()) return
+        val peopleIds = manager.getAppWidgetIds(ComponentName(appCtx, MetroPeopleTileWidgetProvider::class.java))
+        if (phoneIds.isEmpty() && speedIds.isEmpty() && peopleIds.isEmpty()) return
 
         val repo = DialerRepository(appCtx)
         val accentArgb = repo.loadAccent().color.toArgb()
-        val logs = try {
-            repo.loadCallLogs(groupConsecutive = true).callLogs
-        } catch (_: Throwable) {
+        val logs = if (phoneIds.isNotEmpty() || speedIds.isNotEmpty()) {
+            try {
+                repo.loadCallLogs(groupConsecutive = true).callLogs
+            } catch (_: Throwable) {
+                emptyList()
+            }
+        } else {
             emptyList()
         }
 
@@ -71,6 +84,20 @@ object MetroWidgetUpdater {
                     }
                 }
                 val views = buildSpeedDialRemoteViews(appCtx, id, accentArgb, cfg, logs)
+                manager.updateAppWidget(id, views)
+            }
+        }
+
+        if (peopleIds.isNotEmpty()) {
+            val contacts = try {
+                repo.loadContacts().contacts
+            } catch (_: Throwable) {
+                emptyList()
+            }
+            val summary = MetroWidgetStore.buildPeopleTileSummary(contacts)
+            val mosaicBmp = renderPeopleMosaicBitmap(appCtx, contacts, accentArgb)
+            for (id in peopleIds) {
+                val views = buildPeopleTileRemoteViews(appCtx, accentArgb, summary, mosaicBmp)
                 manager.updateAppWidget(id, views)
             }
         }
@@ -125,6 +152,33 @@ object MetroWidgetUpdater {
         return views
     }
 
+    fun buildPeopleTileRemoteViews(
+        context: Context,
+        accentArgb: Int,
+        summary: LiveTileWidgetSummary,
+        mosaicBitmap: Bitmap
+    ): RemoteViews {
+        val views = RemoteViews(context.packageName, R.layout.widget_wp8_people_tile)
+        views.setInt(R.id.widget_people_back, "setBackgroundColor", accentArgb)
+        views.setImageViewBitmap(R.id.widget_people_mosaic, mosaicBitmap)
+        views.setTextViewText(R.id.widget_people_back_line1, summary.backLine1)
+        views.setTextViewText(R.id.widget_people_back_line2, summary.backLine2)
+        views.setTextViewText(R.id.widget_people_back_line3, summary.backLine3)
+
+        val launchIntent = Intent(context, MainActivity::class.java).apply {
+            putExtra(MainActivity.EXTRA_INITIAL_TAB, MainActivity.TAB_CONTACTS)
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+        }
+        val pi = PendingIntent.getActivity(
+            context,
+            1002,
+            launchIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+        views.setOnClickPendingIntent(R.id.widget_people_root, pi)
+        return views
+    }
+
     fun buildSpeedDialRemoteViews(
         context: Context,
         appWidgetId: Int,
@@ -164,7 +218,7 @@ object MetroWidgetUpdater {
         }
 
         val summary = MetroWidgetStore.buildContactTileSummary(config.name, config.phoneNumber, logs)
-        val photoBitmap = decodeContactPhotoForWidget(context, config.photoUri)
+        val photoBitmap = decodeContactPhotoForWidget(context, config.photoUri, targetSize = 240)
 
         if (photoBitmap != null) {
             views.setImageViewBitmap(R.id.widget_speed_photo, photoBitmap)
@@ -228,6 +282,19 @@ object MetroWidgetUpdater {
         }
     }
 
+    /** One-tap Pin-to-Home-Screen for the WP8 People Hub 3x3 Live Tile (Android 8.0+ / API 26+). */
+    fun requestPinPeopleTile(context: Context): Boolean {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return false
+        val manager = AppWidgetManager.getInstance(context) ?: return false
+        if (!manager.isRequestPinAppWidgetSupported) return false
+        return try {
+            val provider = ComponentName(context, MetroPeopleTileWidgetProvider::class.java)
+            manager.requestPinAppWidget(provider, null, null)
+        } catch (_: Throwable) {
+            false
+        }
+    }
+
     /** One-tap Pin-to-Home-Screen for a specific contact's WP8 Speed Dial Live Tile (Android 8.0+). */
     fun requestPinSpeedDialTile(context: Context, config: PinnedContactWidgetConfig): Boolean {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return false
@@ -251,20 +318,90 @@ object MetroWidgetUpdater {
         }
     }
 
-    private fun decodeContactPhotoForWidget(context: Context, photoUri: String?): Bitmap? {
+    /**
+     * Renders a razor-sharp 0dp 3x3 Windows Phone 8.1 People Hub Live Tile mosaic bitmap
+     * (324x324 px, 9 square 104x104 cells separated by crisp 6px pure black WP8 gaps).
+     */
+    private fun renderPeopleMosaicBitmap(
+        context: Context,
+        contacts: List<ContactItem>,
+        accentArgb: Int
+    ): Bitmap {
+        val size = 324
+        val gap = 6
+        val cell = (size - gap * 2) / 3 // 104 px per sharp mini-tile
+        val bmp = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bmp)
+        canvas.drawColor(Color.BLACK)
+
+        val ordered = (contacts.filter { it.isFavorite } + contacts.filter { !it.isFavorite }).take(9)
+        val shadeMultipliers = floatArrayOf(1.00f, 0.82f, 1.15f, 0.72f, 0.94f, 1.08f, 0.86f, 0.76f, 1.00f)
+
+        val tilePaint = Paint(Paint.ANTI_ALIAS_FLAG)
+        val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = Color.WHITE
+            textAlign = Paint.Align.CENTER
+            typeface = Typeface.create("sans-serif-light", Typeface.NORMAL)
+            textSize = 44f
+        }
+        val bitmapPaint = Paint(Paint.FILTER_BITMAP_FLAG)
+
+        for (i in 0 until 9) {
+            val row = i / 3
+            val col = i % 3
+            val left = col * (cell + gap)
+            val top = row * (cell + gap)
+            val dst = Rect(left, top, left + cell, top + cell)
+
+            val contact = ordered.getOrNull(i)
+            val photo = contact?.let { decodeContactPhotoForWidget(context, it.photoUri, targetSize = cell) }
+            if (photo != null) {
+                canvas.drawBitmap(photo, null, dst, bitmapPaint)
+            } else {
+                tilePaint.color = shadeColor(accentArgb, shadeMultipliers[i])
+                canvas.drawRect(dst, tilePaint)
+                val initial = contact?.name?.trim()?.take(1)?.uppercase()
+                if (!initial.isNullOrEmpty()) {
+                    val fm = textPaint.fontMetrics
+                    val baseline = top + cell / 2f - (fm.ascent + fm.descent) / 2f
+                    canvas.drawText(initial, left + cell / 2f, baseline, textPaint)
+                }
+            }
+        }
+        return bmp
+    }
+
+    private fun shadeColor(argb: Int, factor: Float): Int {
+        val r = (Color.red(argb) * factor).toInt().coerceIn(0, 255)
+        val g = (Color.green(argb) * factor).toInt().coerceIn(0, 255)
+        val b = (Color.blue(argb) * factor).toInt().coerceIn(0, 255)
+        return Color.argb(255, r, g, b)
+    }
+
+    private fun decodeContactPhotoForWidget(
+        context: Context,
+        photoUri: String?,
+        targetSize: Int
+    ): Bitmap? {
         if (photoUri.isNullOrBlank()) return null
         return try {
             val uri = Uri.parse(photoUri)
             val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
             context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) }
             val maxDim = maxOf(bounds.outWidth, bounds.outHeight)
+            if (maxDim <= 0) return null
             var sample = 1
-            while (maxDim / sample > 240) sample *= 2
+            while (maxDim / sample > targetSize * 2) sample *= 2
             val opts = BitmapFactory.Options().apply {
                 inSampleSize = sample
                 inPreferredConfig = Bitmap.Config.RGB_565
             }
-            context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, opts) }
+            val raw = context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, opts) }
+                ?: return null
+            // Center-crop strictly square (sharp 0dp edges)
+            val side = minOf(raw.width, raw.height)
+            if (raw.width == raw.height) raw
+            else Bitmap.createBitmap(raw, (raw.width - side) / 2, (raw.height - side) / 2, side, side)
         } catch (_: Throwable) {
             null
         }

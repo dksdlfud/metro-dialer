@@ -1,6 +1,9 @@
 package com.metrodialer.app.data
 
 import android.Manifest
+import android.content.ContentProviderOperation
+import android.content.ContentUris
+import android.content.ContentValues
 import android.content.Context
 import android.content.pm.PackageManager
 import android.provider.CallLog
@@ -85,6 +88,10 @@ class DialerRepository(private val context: Context) {
 
     fun hasContactsPermission(): Boolean =
         ContextCompat.checkSelfPermission(context, Manifest.permission.READ_CONTACTS) ==
+            PackageManager.PERMISSION_GRANTED
+
+    fun hasWriteContactsPermission(): Boolean =
+        ContextCompat.checkSelfPermission(context, Manifest.permission.WRITE_CONTACTS) ==
             PackageManager.PERMISSION_GRANTED
 
     fun hasCallLogPermission(): Boolean =
@@ -249,6 +256,158 @@ class DialerRepository(private val context: Context) {
                 logIds.toTypedArray()
             )
             deleted > 0
+        } catch (_: Throwable) {
+            false
+        }
+    }
+
+    /** Inserts a new local contact natively into Android's ContactsContract provider. */
+    suspend fun insertContact(
+        name: String,
+        phoneNumber: String,
+        label: ContactPhoneLabel,
+        isFavorite: Boolean
+    ): Boolean = withContext(Dispatchers.IO) {
+        val cleanName = name.trim()
+        val cleanPhone = phoneNumber.trim()
+        if (!hasWriteContactsPermission() || cleanName.isEmpty() || cleanPhone.isEmpty()) {
+            return@withContext false
+        }
+        try {
+            val ops = ArrayList<ContentProviderOperation>(3)
+            ops.add(
+                ContentProviderOperation.newInsert(ContactsContract.RawContacts.CONTENT_URI)
+                    .withValue(ContactsContract.RawContacts.ACCOUNT_TYPE, null)
+                    .withValue(ContactsContract.RawContacts.ACCOUNT_NAME, null)
+                    .withValue(ContactsContract.RawContacts.STARRED, if (isFavorite) 1 else 0)
+                    .build()
+            )
+            ops.add(
+                ContentProviderOperation.newInsert(ContactsContract.Data.CONTENT_URI)
+                    .withValueBackReference(ContactsContract.Data.RAW_CONTACT_ID, 0)
+                    .withValue(
+                        ContactsContract.Data.MIMETYPE,
+                        ContactsContract.CommonDataKinds.StructuredName.CONTENT_ITEM_TYPE
+                    )
+                    .withValue(ContactsContract.CommonDataKinds.StructuredName.DISPLAY_NAME, cleanName)
+                    .build()
+            )
+            ops.add(
+                ContentProviderOperation.newInsert(ContactsContract.Data.CONTENT_URI)
+                    .withValueBackReference(ContactsContract.Data.RAW_CONTACT_ID, 0)
+                    .withValue(
+                        ContactsContract.Data.MIMETYPE,
+                        ContactsContract.CommonDataKinds.Phone.CONTENT_ITEM_TYPE
+                    )
+                    .withValue(ContactsContract.CommonDataKinds.Phone.NUMBER, cleanPhone)
+                    .withValue(ContactsContract.CommonDataKinds.Phone.TYPE, label.androidPhoneType)
+                    .build()
+            )
+            context.contentResolver.applyBatch(ContactsContract.AUTHORITY, ops)
+            true
+        } catch (_: Throwable) {
+            false
+        }
+    }
+
+    /** Updates an existing contact's display name, phone number, label, and favorite flag in-place. */
+    suspend fun updateContact(
+        systemContactId: String,
+        name: String,
+        phoneNumber: String,
+        label: ContactPhoneLabel,
+        isFavorite: Boolean
+    ): Boolean = withContext(Dispatchers.IO) {
+        val cleanName = name.trim()
+        val cleanPhone = phoneNumber.trim()
+        val contactIdLong = systemContactId.toLongOrNull() ?: return@withContext false
+        if (!hasWriteContactsPermission() || cleanName.isEmpty() || cleanPhone.isEmpty()) {
+            return@withContext false
+        }
+        try {
+            // Find the first raw_contact_id belonging to this system contact
+            val rawId = context.contentResolver.query(
+                ContactsContract.RawContacts.CONTENT_URI,
+                arrayOf(ContactsContract.RawContacts._ID),
+                "${ContactsContract.RawContacts.CONTACT_ID} = ? AND ${ContactsContract.RawContacts.DELETED} = 0",
+                arrayOf(systemContactId),
+                null
+            )?.use { c -> if (c.moveToFirst()) c.getLong(0) else null } ?: return@withContext false
+
+            val ops = ArrayList<ContentProviderOperation>(4)
+            ops.add(
+                ContentProviderOperation.newUpdate(
+                    ContentUris.withAppendedId(ContactsContract.Contacts.CONTENT_URI, contactIdLong)
+                )
+                    .withValue(ContactsContract.Contacts.STARRED, if (isFavorite) 1 else 0)
+                    .build()
+            )
+            ops.add(
+                ContentProviderOperation.newUpdate(ContactsContract.Data.CONTENT_URI)
+                    .withSelection(
+                        "${ContactsContract.Data.RAW_CONTACT_ID} = ? AND ${ContactsContract.Data.MIMETYPE} = ?",
+                        arrayOf(
+                            rawId.toString(),
+                            ContactsContract.CommonDataKinds.StructuredName.CONTENT_ITEM_TYPE
+                        )
+                    )
+                    .withValue(ContactsContract.CommonDataKinds.StructuredName.DISPLAY_NAME, cleanName)
+                    .withValue(ContactsContract.CommonDataKinds.StructuredName.GIVEN_NAME, null)
+                    .withValue(ContactsContract.CommonDataKinds.StructuredName.FAMILY_NAME, null)
+                    .build()
+            )
+            ops.add(
+                ContentProviderOperation.newUpdate(ContactsContract.Data.CONTENT_URI)
+                    .withSelection(
+                        "${ContactsContract.Data.RAW_CONTACT_ID} = ? AND ${ContactsContract.Data.MIMETYPE} = ?",
+                        arrayOf(
+                            rawId.toString(),
+                            ContactsContract.CommonDataKinds.Phone.CONTENT_ITEM_TYPE
+                        )
+                    )
+                    .withValue(ContactsContract.CommonDataKinds.Phone.NUMBER, cleanPhone)
+                    .withValue(ContactsContract.CommonDataKinds.Phone.TYPE, label.androidPhoneType)
+                    .build()
+            )
+            context.contentResolver.applyBatch(ContactsContract.AUTHORITY, ops)
+            true
+        } catch (_: Throwable) {
+            false
+        }
+    }
+
+    /** Deletes a system contact cleanly by its ContactsContract.Contacts._ID. */
+    suspend fun deleteContact(systemContactId: String): Boolean = withContext(Dispatchers.IO) {
+        if (!hasWriteContactsPermission() || systemContactId.toLongOrNull() == null) {
+            return@withContext false
+        }
+        try {
+            val deleted = context.contentResolver.delete(
+                ContactsContract.RawContacts.CONTENT_URI,
+                "${ContactsContract.RawContacts.CONTACT_ID} = ?",
+                arrayOf(systemContactId)
+            )
+            deleted > 0
+        } catch (_: Throwable) {
+            false
+        }
+    }
+
+    /** Toggles the native Android Contacts STARRED favorite state for a contact. */
+    suspend fun setContactFavorite(systemContactId: String, favorite: Boolean): Boolean = withContext(Dispatchers.IO) {
+        val contactIdLong = systemContactId.toLongOrNull() ?: return@withContext false
+        if (!hasWriteContactsPermission()) return@withContext false
+        try {
+            val values = ContentValues().apply {
+                put(ContactsContract.Contacts.STARRED, if (favorite) 1 else 0)
+            }
+            val updated = context.contentResolver.update(
+                ContentUris.withAppendedId(ContactsContract.Contacts.CONTENT_URI, contactIdLong),
+                values,
+                null,
+                null
+            )
+            updated > 0
         } catch (_: Throwable) {
             false
         }

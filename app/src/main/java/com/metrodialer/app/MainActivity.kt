@@ -56,6 +56,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.metrodialer.app.data.CallAutoRecordMode
 import com.metrodialer.app.engine.DisplayRefreshInfo
+import com.metrodialer.app.engine.MetroPerformanceHintEngine
 import com.metrodialer.app.engine.MetroRefreshEngine
 import com.metrodialer.app.telecom.CallManager
 import com.metrodialer.app.telecom.CallNotificationManager
@@ -93,6 +94,7 @@ class MainActivity : ComponentActivity() {
 
     private val viewModel: DialerViewModel by viewModels()
     private lateinit var dtmfTonePlayer: DtmfTonePlayer
+    private val performanceHintEngine = MetroPerformanceHintEngine()
     private val isDefaultDialerState = mutableStateOf(false)
     private val canFullScreenIntentState = mutableStateOf(true)
     private val accessibilityRecordingEnabledState = mutableStateOf(false)
@@ -116,10 +118,16 @@ class MainActivity : ComponentActivity() {
             val refreshInfo by refreshInfoState
 
             LaunchedEffect(uiState.settings.highRefreshRateEnabled) {
-                refreshInfoState.value = MetroRefreshEngine.applyToActivity(
+                val info = MetroRefreshEngine.applyToActivity(
                     this@MainActivity,
                     uiState.settings.highRefreshRateEnabled
                 )
+                refreshInfoState.value = info
+                if (uiState.settings.highRefreshRateEnabled) {
+                    performanceHintEngine.start(this@MainActivity, info.targetHz)
+                } else {
+                    performanceHintEngine.stop()
+                }
             }
 
             LaunchedEffect(uiState.themeMode) {
@@ -175,11 +183,20 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         refreshSystemDialerStatus()
-        refreshInfoState.value = MetroRefreshEngine.applyToActivity(
-            this,
-            viewModel.uiState.value.settings.highRefreshRateEnabled
-        )
+        val highHz = viewModel.uiState.value.settings.highRefreshRateEnabled
+        val info = MetroRefreshEngine.applyToActivity(this, highHz)
+        refreshInfoState.value = info
+        if (highHz) {
+            performanceHintEngine.start(this, info.targetHz)
+        } else {
+            performanceHintEngine.stop()
+        }
         viewModel.refreshAll()
+    }
+
+    override fun onPause() {
+        performanceHintEngine.stop()
+        super.onPause()
     }
 
     private fun refreshSystemDialerStatus() {
@@ -189,6 +206,7 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onDestroy() {
+        performanceHintEngine.stop()
         dtmfTonePlayer.release()
         super.onDestroy()
     }

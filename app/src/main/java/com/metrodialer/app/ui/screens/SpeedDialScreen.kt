@@ -28,6 +28,7 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
@@ -60,9 +61,11 @@ import com.metrodialer.app.ui.components.MetroTileSurface
 import com.metrodialer.app.ui.icons.MetroIcon
 import com.metrodialer.app.ui.icons.MetroIconType
 import com.metrodialer.app.ui.motion.MetroCurves
+import com.metrodialer.app.ui.motion.MetroFeatherGate
 import com.metrodialer.app.ui.motion.metroSwivelIn
 import com.metrodialer.app.ui.motion.metroTurnstileFeather
 import com.metrodialer.app.ui.motion.rememberMetroCameraDistance
+import com.metrodialer.app.ui.motion.rememberMetroFeatherGate
 import com.metrodialer.app.ui.theme.LocalMetroColors
 import com.metrodialer.app.ui.theme.MetroSpec
 import com.metrodialer.app.util.PhoneFormatUtil
@@ -95,6 +98,13 @@ fun SpeedDialScreen(
     modifier: Modifier = Modifier
 ) {
     val colors = LocalMetroColors.current
+    val gridState = rememberLazyGridState()
+    val featherGate = rememberMetroFeatherGate(
+        visitTrigger = visitTrigger,
+        scrollLocked = gridState.isScrollInProgress ||
+            gridState.firstVisibleItemIndex > 0 ||
+            gridState.firstVisibleItemScrollOffset > 0
+    )
     var pickingSlot by remember { mutableStateOf<Int?>(null) }
 
     BackHandler(enabled = pickingSlot != null) {
@@ -174,6 +184,7 @@ fun SpeedDialScreen(
         val gridColumns = if (maxWidth >= 520.dp) 3 else 2
         Column(modifier = Modifier.fillMaxSize()) {
             LazyVerticalGrid(
+                state = gridState,
                 columns = GridCells.Fixed(gridColumns),
                 contentPadding = PaddingValues(horizontal = MetroSpec.PAGE_PAD, vertical = 10.dp),
                 horizontalArrangement = Arrangement.spacedBy(MetroSpec.TILE_GAP),
@@ -183,6 +194,13 @@ fun SpeedDialScreen(
                 itemsIndexed(
                     items = slots,
                     key = { _, it -> it.slotNumber },
+                    contentType = { idx, slot ->
+                        when {
+                            idx == 0 -> "wide_tile"
+                            slot.contact != null -> "contact_tile"
+                            else -> "empty_tile"
+                        }
+                    },
                     span = { idx, _ ->
                         // Slot #1 is a WP8 Wide 4x2 Hero Live Tile!
                         GridItemSpan(if (idx == 0) 2 else 1)
@@ -202,6 +220,7 @@ fun SpeedDialScreen(
                             showBack = showBack,
                             featherIndex = idx,
                             visitTrigger = visitTrigger,
+                            featherGate = featherGate,
                             onClick = { onCallContact(contact) },
                             onLongClick = { pickingSlot = slot.slotNumber }
                         )
@@ -210,11 +229,17 @@ fun SpeedDialScreen(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .aspectRatio(if (isWide) 2.06f else 1.0f)
-                                .metroTurnstileFeather(index = idx, triggerKey = visitTrigger),
+                                .metroTurnstileFeather(
+                                    index = idx,
+                                    triggerKey = visitTrigger,
+                                    itemKey = slot.slotNumber,
+                                    gate = featherGate
+                                ),
                             backgroundColor = colors.surface.copy(alpha = 0.65f),
                             pressedColor = colors.surfaceElevated,
                             borderColor = colors.divider,
                             borderWidth = 1.dp,
+                            immediateFeedback = false,
                             onClick = { pickingSlot = slot.slotNumber },
                             contentAlignment = Alignment.TopStart
                         ) {
@@ -403,6 +428,7 @@ private fun MetroFlipLiveTile(
     showBack: Boolean,
     featherIndex: Int,
     visitTrigger: Int,
+    featherGate: MetroFeatherGate,
     onClick: () -> Unit,
     onLongClick: () -> Unit
 ) {
@@ -440,9 +466,15 @@ private fun MetroFlipLiveTile(
         modifier = Modifier
             .fillMaxWidth()
             .aspectRatio(if (isWide) 2.06f else 1.0f)
-            .metroTurnstileFeather(index = featherIndex, triggerKey = visitTrigger),
+            .metroTurnstileFeather(
+                index = featherIndex,
+                triggerKey = visitTrigger,
+                itemKey = slotNumber,
+                gate = featherGate
+            ),
         backgroundColor = Color.Transparent,
         pressedColor = colors.accentDark,
+        immediateFeedback = false,
         onClick = onClick,
         onLongClick = onLongClick
     ) {

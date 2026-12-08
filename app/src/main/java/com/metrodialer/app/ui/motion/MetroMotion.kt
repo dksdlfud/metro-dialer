@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -24,6 +25,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
@@ -282,15 +284,74 @@ fun MetroTurnstileOverlayHost(
 private class TiltRuntimeHolder {
     var size: IntSize = IntSize.Zero
     var isPressed: Boolean = false
+    var feedbackStarted: Boolean = false
+    var feedbackJob: Job? = null
     var returnJob: Job? = null
     var colorJob: Job? = null
+}
+
+/**
+ * True while a page is being rendered as a live neighbor during a horizontal Pivot pan.
+ * Suppresses Turnstile entrance replay during drag previews so items never animate twice.
+ */
+val LocalMetroDragPreview = staticCompositionLocalOf { false }
+
+/**
+ * Screen-scoped one-shot Turnstile Feather gate:
+ * Guarantees every item animates AT MOST ONCE per intentional visit, and NEVER replays
+ * when recycled during vertical LazyColumn/LazyVerticalGrid scrolling or after a horizontal Pivot pan.
+ */
+@Stable
+class MetroFeatherGate(
+    private val clockMillis: () -> Long = { System.currentTimeMillis() },
+    private val windowMillis: Long = 520L,
+    initiallyLocked: Boolean = false
+) {
+    private val openedAtMs: Long = clockMillis()
+    private val animatedKeys = HashSet<Any>(16)
+    private var locked: Boolean = initiallyLocked
+
+    val isLocked: Boolean get() = locked
+
+    fun lock() {
+        locked = true
+    }
+
+    /**
+     * Returns true ONLY if this [itemKey] has never animated in this gate, the gate has not been
+     * locked by scrolling or drag preview, and we are still inside the initial entrance window.
+     */
+    fun tryAcquire(itemKey: Any): Boolean {
+        if (locked) return false
+        if ((clockMillis() - openedAtMs) > windowMillis) {
+            locked = true
+            return false
+        }
+        return animatedKeys.add(itemKey)
+    }
+}
+
+@Composable
+fun rememberMetroFeatherGate(
+    visitTrigger: Int,
+    scrollLocked: Boolean = false
+): MetroFeatherGate {
+    val isDragPreview = LocalMetroDragPreview.current
+    val gate = remember(visitTrigger) {
+        MetroFeatherGate(initiallyLocked = isDragPreview || scrollLocked)
+    }
+    if (scrollLocked && !gate.isLocked) {
+        gate.lock()
+    }
+    return gate
 }
 
 /**
  * Zero-Recomposition Windows Phone 8 3D Directional Perspective Tilt Surface:
  * - Reads tilt & press color progress STRICTLY in GPU graphicsLayer / drawBehind phases
  * - Zero recompositions on touch down, finger drag, tilt animation, or press flash
- * - Uses rememberUpdatedState so pointerInput never tears down on parent recompositions.
+ * - When [immediateFeedback] is false (scrollable list rows), defers press/tilt by 28ms so
+ *   vertical flings trigger ZERO press coroutines or GPU layer invalidations.
  */
 @Composable
 fun Metro3DTiltBox(
@@ -300,6 +361,7 @@ fun Metro3DTiltBox(
     borderColor: Color? = null,
     borderWidth: Dp = MetroSpec.BORDER_THICKNESS,
     enabled: Boolean = true,
+    immediateFeedback: Boolean = true,
     onClick: () -> Unit,
     onLongClick: (() -> Unit)? = null,
     contentAlignment: Alignment = Alignment.Center,
@@ -415,8 +477,23 @@ fun Metro3DTiltBox(
                 awaitEachGesture {
                     val down = awaitFirstDown(requireUnconsumed = false)
                     holder.isPressed = true
-                    animatePressColor(true)
-                    applyTouchTilt(down.position)
+                    holder.feedbackStarted = false
+                    holder.feedbackJob?.cancel()
+
+                    if (immediateFeedback) {
+                        holder.feedbackStarted = true
+                        animatePressColor(true)
+                        applyTouchTilt(down.position)
+                    } else {
+                        holder.feedbackJob = scope.launch {
+                            delay(28L)
+                            if (holder.isPressed) {
+                                holder.feedbackStarted = true
+                                animatePressColor(true)
+                                applyTouchTilt(down.position)
+                            }
+                        }
+                    }
 
                     var longTriggered = false
                     var canceled = false
@@ -427,8 +504,11 @@ fun Metro3DTiltBox(
                             if (holder.isPressed && !canceled) {
                                 longTriggered = true
                                 holder.isPressed = false
-                                animatePressColor(false)
-                                releaseTilt(afterTap = true)
+                                holder.feedbackJob?.cancel()
+                                if (holder.feedbackStarted) {
+                                    animatePressColor(false)
+                                    releaseTilt(afterTap = true)
+                                }
                                 latestOnLongClick?.invoke()
                             }
                         }
@@ -454,17 +534,26 @@ fun Metro3DTiltBox(
                         if (change.changedToUpIgnoreConsumed()) {
                             break
                         }
-                        applyTouchTilt(pos)
+                        if (holder.feedbackStarted) {
+                            applyTouchTilt(pos)
+                        }
                     }
 
                     longJob?.cancel()
+                    holder.feedbackJob?.cancel()
                     holder.isPressed = false
-                    animatePressColor(false)
                     if (!longTriggered) {
                         if (!canceled) {
+                            if (!holder.feedbackStarted) {
+                                // Quick tap on scrollable row: brief press highlight without stutter
+                                animatePressColor(true)
+                                applyTouchTilt(down.position)
+                            }
+                            animatePressColor(false)
                             releaseTilt(afterTap = true)
                             latestOnClick()
-                        } else {
+                        } else if (holder.feedbackStarted) {
+                            animatePressColor(false)
                             releaseTilt(afterTap = false)
                         }
                     }
@@ -478,22 +567,33 @@ fun Metro3DTiltBox(
 
 /**
  * 3D Turnstile + Staggered Feather entrance (TurnstileFeatherEffect.cs + WinJS Animations.js):
- * Skips immediately with zero allocation when [enabled] is false.
+ * - Protected by [MetroFeatherGate] so items animate AT MOST ONCE per visit and NEVER replay
+ *   during vertical LazyColumn/LazyVerticalGrid scrolling or horizontal Pivot drags!
+ * - Zero allocation and zero graphicsLayer overhead once gated off.
  */
 fun Modifier.metroTurnstileFeather(
     index: Int,
     triggerKey: Any = Unit,
     forward: Boolean = true,
-    enabled: Boolean = true
+    enabled: Boolean = true,
+    itemKey: Any = index,
+    gate: MetroFeatherGate? = null
 ): Modifier {
     if (!enabled) return this
     return composed {
+        val isDragPreview = LocalMetroDragPreview.current
+        val shouldPlay = remember(triggerKey, gate, itemKey) {
+            if (isDragPreview) false
+            else gate?.tryAcquire(itemKey) ?: true
+        }
+        if (!shouldPlay) return@composed Modifier
+
         val camDist = rememberMetroCameraDistance()
         val startAngle = if (forward) MetroCurves.FORWARD_IN_DEG else MetroCurves.BACKWARD_IN_DEG
-        val angle = remember(triggerKey) { Animatable(startAngle) }
-        val visible = remember(triggerKey) { mutableStateOf(false) }
+        val angle = remember(triggerKey, itemKey) { Animatable(startAngle) }
+        val visible = remember(triggerKey, itemKey) { mutableStateOf(false) }
 
-        LaunchedEffect(triggerKey) {
+        LaunchedEffect(triggerKey, itemKey) {
             visible.value = false
             angle.snapTo(startAngle)
             val delayMs = (index * MetroCurves.FEATHER_STEP_MS).coerceAtMost(MetroCurves.FEATHER_CAP_MS)

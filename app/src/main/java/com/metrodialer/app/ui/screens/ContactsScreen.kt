@@ -47,8 +47,10 @@ import com.metrodialer.app.ui.components.MetroTileSurface
 import com.metrodialer.app.ui.icons.MetroIcon
 import com.metrodialer.app.ui.icons.MetroIconType
 import com.metrodialer.app.ui.motion.Metro3DTiltBox
+import com.metrodialer.app.ui.motion.MetroFeatherGate
 import com.metrodialer.app.ui.motion.metroSwivelIn
 import com.metrodialer.app.ui.motion.metroTurnstileFeather
+import com.metrodialer.app.ui.motion.rememberMetroFeatherGate
 import com.metrodialer.app.ui.theme.LocalMetroColors
 import com.metrodialer.app.ui.theme.MetroSpec
 import com.metrodialer.app.util.T9SearchEngine
@@ -74,6 +76,12 @@ fun ContactsScreen(
 ) {
     val colors = LocalMetroColors.current
     val listState = rememberLazyListState()
+    val featherGate = rememberMetroFeatherGate(
+        visitTrigger = visitTrigger,
+        scrollLocked = listState.isScrollInProgress ||
+            listState.firstVisibleItemIndex > 0 ||
+            listState.firstVisibleItemScrollOffset > 0
+    )
     val scope = rememberCoroutineScope()
 
     var searchQuery by remember { mutableStateOf("") }
@@ -185,6 +193,12 @@ fun ContactsScreen(
                                 is ContactsListEntry.SectionHeader -> "hdr_${entry.letter}"
                                 is ContactsListEntry.ContactRow -> "cnt_${entry.contact.id}"
                             }
+                        },
+                        contentType = { _, entry ->
+                            when (entry) {
+                                is ContactsListEntry.SectionHeader -> "section_hdr"
+                                is ContactsListEntry.ContactRow -> "contact_row"
+                            }
                         }
                     ) { idx, entry ->
                         when (entry) {
@@ -196,7 +210,9 @@ fun ContactsScreen(
                                         .metroTurnstileFeather(
                                             index = idx.coerceAtMost(8),
                                             triggerKey = visitTrigger,
-                                            enabled = idx < 10
+                                            enabled = idx < 10,
+                                            itemKey = "hdr_${entry.letter}",
+                                            gate = featherGate
                                         )
                                         .padding(top = 6.dp, bottom = 2.dp),
                                     contentAlignment = Alignment.CenterStart
@@ -205,6 +221,7 @@ fun ContactsScreen(
                                         modifier = Modifier.size(44.dp),
                                         backgroundColor = colors.accent,
                                         pressedColor = colors.accentDark,
+                                        immediateFeedback = false,
                                         onClick = { showJumpList = true },
                                         contentAlignment = Alignment.BottomStart
                                     ) {
@@ -225,6 +242,7 @@ fun ContactsScreen(
                                     contact = c,
                                     index = idx,
                                     visitTrigger = visitTrigger,
+                                    featherGate = featherGate,
                                     expanded = expanded,
                                     onToggleExpand = {
                                         expandedContactId = if (expanded) null else c.id
@@ -331,6 +349,7 @@ private fun ContactMetroRow(
     contact: ContactItem,
     index: Int,
     visitTrigger: Int,
+    featherGate: MetroFeatherGate,
     expanded: Boolean,
     onToggleExpand: () -> Unit,
     onCall: () -> Unit,
@@ -345,7 +364,9 @@ private fun ContactMetroRow(
             .metroTurnstileFeather(
                 index = index.coerceAtMost(8),
                 triggerKey = visitTrigger,
-                enabled = index < 10
+                enabled = index < 10,
+                itemKey = "cnt_${contact.id}",
+                gate = featherGate
             )
             .padding(vertical = 2.dp)
     ) {
@@ -357,6 +378,7 @@ private fun ContactMetroRow(
                 modifier = Modifier.weight(1f),
                 backgroundColor = Color.Transparent,
                 pressedColor = colors.surface.copy(alpha = 0.55f),
+                immediateFeedback = false,
                 contentAlignment = Alignment.CenterStart,
                 onClick = onToggleExpand
             ) {

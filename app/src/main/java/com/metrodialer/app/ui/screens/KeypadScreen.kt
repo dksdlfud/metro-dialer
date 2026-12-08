@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
@@ -39,7 +40,9 @@ import com.metrodialer.app.ui.components.MetroAvatarTile
 import com.metrodialer.app.ui.components.MetroTileSurface
 import com.metrodialer.app.ui.icons.MetroIcon
 import com.metrodialer.app.ui.icons.MetroIconType
+import com.metrodialer.app.ui.motion.MetroFeatherGate
 import com.metrodialer.app.ui.motion.metroTurnstileFeather
+import com.metrodialer.app.ui.motion.rememberMetroFeatherGate
 import com.metrodialer.app.ui.theme.LocalMetroColors
 import com.metrodialer.app.util.PhoneFormatUtil
 
@@ -136,14 +139,27 @@ fun KeypadScreen(
             ) {
                 when {
                     dialedNumber.isNotEmpty() && t9Matches.isNotEmpty() -> {
+                        val t9ListState = rememberLazyListState()
+                        val t9Gate = rememberMetroFeatherGate(
+                            visitTrigger = dialedNumber.length.coerceAtMost(1),
+                            scrollLocked = t9ListState.isScrollInProgress ||
+                                t9ListState.firstVisibleItemIndex > 0 ||
+                                t9ListState.firstVisibleItemScrollOffset > 0
+                        )
                         LazyColumn(
+                            state = t9ListState,
                             modifier = Modifier.fillMaxSize(),
                             verticalArrangement = Arrangement.Bottom
                         ) {
-                            itemsIndexed(t9Matches.take(5), key = { _, it -> it.contact.id }) { idx, match ->
+                            itemsIndexed(
+                                items = t9Matches.take(5),
+                                key = { _, it -> it.contact.id },
+                                contentType = { _, _ -> "t9_match" }
+                            ) { idx, match ->
                                 T9MatchRow(
                                     match = match,
                                     index = idx,
+                                    featherGate = t9Gate,
                                     onSelect = { onSelectMatch(match.contact) },
                                     onCall = { onQuickCallContact(match.contact) }
                                 )
@@ -402,6 +418,7 @@ fun KeypadScreen(
 private fun T9MatchRow(
     match: T9MatchResult,
     index: Int,
+    featherGate: MetroFeatherGate,
     onSelect: () -> Unit,
     onCall: () -> Unit
 ) {
@@ -409,7 +426,12 @@ private fun T9MatchRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .metroTurnstileFeather(index = index, triggerKey = match.contact.id)
+            .metroTurnstileFeather(
+                index = index,
+                triggerKey = match.contact.id,
+                itemKey = match.contact.id,
+                gate = featherGate
+            )
             .clickable(onClick = onSelect)
             .padding(vertical = 6.dp, horizontal = 4.dp),
         verticalAlignment = Alignment.CenterVertically

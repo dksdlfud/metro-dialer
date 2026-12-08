@@ -11,6 +11,7 @@ import com.metrodialer.app.data.DialerRepository
 import com.metrodialer.app.data.DialerSettings
 import com.metrodialer.app.data.SpeedDialSlot
 import com.metrodialer.app.data.T9MatchResult
+import com.metrodialer.app.engine.ContactPhotoEngine
 import com.metrodialer.app.engine.MetroContactIndex
 import com.metrodialer.app.telecom.BlockNumberManager
 import com.metrodialer.app.ui.theme.MetroAccent
@@ -19,6 +20,8 @@ import com.metrodialer.app.util.PhoneFormatUtil
 import com.metrodialer.app.util.T9SearchEngine
 import com.metrodialer.app.widget.MetroWidgetUpdater
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -69,16 +72,26 @@ class DialerViewModel(application: Application) : AndroidViewModel(application) 
     fun refreshAll() {
         viewModelScope.launch {
             val currentSettings = _uiState.value.settings
-            val contactsRes = repository.loadContacts()
-            val logsRes = repository.loadCallLogs(groupConsecutive = currentSettings.groupConsecutiveLogs)
+            val blockSupported = BlockNumberManager.isSupported(appContext)
+
+            // Parallel IO pipeline: load contacts, call logs, and blocked list concurrently
+            val (contactsRes, logsRes, blocked) = coroutineScope {
+                val contactsDef = async { repository.loadContacts() }
+                val logsDef = async {
+                    repository.loadCallLogs(groupConsecutive = currentSettings.groupConsecutiveLogs)
+                }
+                val blockedDef = async(Dispatchers.IO) {
+                    if (blockSupported) BlockNumberManager.loadBlockedNumbers(appContext) else emptyList()
+                }
+                Triple(contactsDef.await(), logsDef.await(), blockedDef.await())
+            }
+
             val builtIndex = withContext(Dispatchers.Default) {
                 T9SearchEngine.getOrBuildIndex(contactsRes.contacts)
             }
             contactIndex = builtIndex
             val slots = buildSpeedDialSlots(contactsRes.contacts)
             val lastNum = logsRes.callLogs.firstOrNull()?.phoneNumber
-            val blockSupported = BlockNumberManager.isSupported(appContext)
-            val blocked = if (blockSupported) BlockNumberManager.loadBlockedNumbers(appContext) else emptyList()
 
             _uiState.update { state ->
                 state.copy(
@@ -92,6 +105,21 @@ class DialerViewModel(application: Application) : AndroidViewModel(application) 
                     blockedNumbers = blocked,
                     blockingSupported = blockSupported
                 )
+            }
+
+            // Pre-warm GPU contact photos for SpeedDial + top visible contacts off the UI thread
+            val prefetchUris = buildList(24) {
+                for (s in slots) {
+                    val u = s.contact?.photoUri
+                    if (!u.isNullOrBlank()) add(u)
+                }
+                for (c in contactsRes.contacts) {
+                    if (size >= 24) break
+                    if (!c.photoUri.isNullOrBlank()) add(c.photoUri)
+                }
+            }
+            if (prefetchUris.isNotEmpty()) {
+                ContactPhotoEngine.prefetch(viewModelScope, appContext, prefetchUris, maxCount = 18)
             }
             MetroWidgetUpdater.refreshAllWidgetsAsync(appContext)
         }

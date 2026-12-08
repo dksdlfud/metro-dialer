@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -38,7 +39,9 @@ import com.metrodialer.app.ui.components.MetroTileSurface
 import com.metrodialer.app.ui.icons.MetroIcon
 import com.metrodialer.app.ui.icons.MetroIconType
 import com.metrodialer.app.ui.motion.Metro3DTiltBox
+import com.metrodialer.app.ui.motion.MetroFeatherGate
 import com.metrodialer.app.ui.motion.metroTurnstileFeather
+import com.metrodialer.app.ui.motion.rememberMetroFeatherGate
 import com.metrodialer.app.ui.theme.LocalMetroColors
 import com.metrodialer.app.ui.theme.MetroSpec
 import com.metrodialer.app.util.PhoneFormatUtil
@@ -65,6 +68,13 @@ fun RecentsScreen(
     modifier: Modifier = Modifier
 ) {
     val colors = LocalMetroColors.current
+    val listState = rememberLazyListState()
+    val featherGate = rememberMetroFeatherGate(
+        visitTrigger = visitTrigger,
+        scrollLocked = listState.isScrollInProgress ||
+            listState.firstVisibleItemIndex > 0 ||
+            listState.firstVisibleItemScrollOffset > 0
+    )
     var filter by remember { mutableStateOf(RecentsFilter.ALL) }
     var expandedLogId by remember { mutableStateOf<String?>(null) }
 
@@ -155,15 +165,21 @@ fun RecentsScreen(
             }
         } else {
             LazyColumn(
+                state = listState,
                 modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(bottom = 16.dp)
             ) {
-                itemsIndexed(filtered, key = { _, it -> it.id }) { idx, item ->
+                itemsIndexed(
+                    items = filtered,
+                    key = { _, it -> it.id },
+                    contentType = { _, _ -> "call_log_row" }
+                ) { idx, item ->
                     val isExpanded = expandedLogId == item.id
                     CallLogMetroRow(
                         item = item,
                         index = idx,
                         visitTrigger = visitTrigger,
+                        featherGate = featherGate,
                         expanded = isExpanded,
                         blockingSupported = blockingSupported,
                         onToggleExpand = {
@@ -199,6 +215,7 @@ private fun CallLogMetroRow(
     item: CallLogItem,
     index: Int,
     visitTrigger: Int,
+    featherGate: MetroFeatherGate,
     expanded: Boolean,
     blockingSupported: Boolean,
     onToggleExpand: () -> Unit,
@@ -225,6 +242,14 @@ private fun CallLogMetroRow(
         CallLogType.REJECTED -> "거절"
     }
     val typeTint = if (isMissed) colors.missedRed else colors.accent
+    val metaLine = remember(item.id, item.timestampMillis, item.durationSeconds, typeLabel) {
+        val durationPart = if (item.durationSeconds > 0) {
+            ", ${PhoneFormatUtil.formatCallDuration(item.durationSeconds)}"
+        } else {
+            ""
+        }
+        "$typeLabel, ${PhoneFormatUtil.formatRelativeTime(item.timestampMillis)}$durationPart"
+    }
 
     Column(
         modifier = Modifier
@@ -232,7 +257,9 @@ private fun CallLogMetroRow(
             .metroTurnstileFeather(
                 index = index.coerceAtMost(8),
                 triggerKey = visitTrigger,
-                enabled = index < 9
+                enabled = index < 9,
+                itemKey = item.id,
+                gate = featherGate
             )
             .padding(horizontal = MetroSpec.PAGE_PAD, vertical = 10.dp)
     ) {
@@ -244,6 +271,7 @@ private fun CallLogMetroRow(
                 modifier = Modifier.weight(1f),
                 backgroundColor = Color.Transparent,
                 pressedColor = colors.surface.copy(alpha = 0.55f),
+                immediateFeedback = false,
                 contentAlignment = Alignment.CenterStart,
                 onClick = onToggleExpand,
                 onLongClick = onCopyNumber
@@ -279,13 +307,8 @@ private fun CallLogMetroRow(
                             overflow = TextOverflow.Ellipsis
                         )
                         Spacer(modifier = Modifier.height(2.dp))
-                        val durationPart = if (item.durationSeconds > 0) {
-                            ", ${PhoneFormatUtil.formatCallDuration(item.durationSeconds)}"
-                        } else {
-                            ""
-                        }
                         Text(
-                            text = "$typeLabel, ${PhoneFormatUtil.formatRelativeTime(item.timestampMillis)}$durationPart",
+                            text = metaLine,
                             color = colors.textSecondary,
                             fontSize = 12.5.sp,
                             maxLines = 1,

@@ -138,6 +138,16 @@ object MetroRefreshEngine {
             window.attributes = lp
         }
 
+        // Android 15+ (API 35 public Window API): Immediately ramp LTPO OLED panels to peak Hz on touch
+        if (Build.VERSION.SDK_INT >= 35) {
+            try {
+                Window::class.java
+                    .getMethod("setFrameRateBoostOnTouchEnabled", Boolean::class.javaPrimitiveType)
+                    .invoke(window, enableHighRefresh)
+            } catch (_: Throwable) {
+            }
+        }
+
         val effectiveTargetHz = if (enableHighRefresh) maxNativeHz else currentMode.refreshRate
         return DisplayRefreshInfo(
             activeHz = currentMode.refreshRate,

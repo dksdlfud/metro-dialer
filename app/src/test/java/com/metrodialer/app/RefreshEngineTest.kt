@@ -2,9 +2,12 @@ package com.metrodialer.app
 
 import androidx.compose.animation.core.CubicBezierEasing
 import com.metrodialer.app.engine.DisplayModeCandidate
+import com.metrodialer.app.engine.MetroPerformanceHintEngine
 import com.metrodialer.app.engine.MetroRefreshEngine
 import com.metrodialer.app.ui.motion.MetroCurves
+import com.metrodialer.app.ui.motion.MetroFeatherGate
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -98,5 +101,39 @@ class RefreshEngineTest {
         assertTrue(abs(MetroCurves.EASE_OUT_CUBIC.transform(0.5f) - 0.875f) < 0.001f)
         // WP8 ToggleSwitch Exp(15, easeOut) snaps past 0.99 by midpoint (t=0.5)
         assertTrue(MetroCurves.EXP_15_OUT.transform(0.5f) > 0.99f)
+    }
+
+    @Test
+    fun featherGatePreventsDoubleAnimationOnScrollRecycleAndExpiry() {
+        var now = 1000L
+        val gate = MetroFeatherGate(clockMillis = { now }, windowMillis = 520L)
+
+        // First entrance succeeds once per item key
+        assertTrue(gate.tryAcquire("row_0"))
+        assertTrue(gate.tryAcquire("row_1"))
+        // Recycling row_0 back into viewport must NOT replay animation
+        assertFalse(gate.tryAcquire("row_0"))
+
+        // Locking on scroll immediately blocks all unseen rows
+        gate.lock()
+        assertTrue(gate.isLocked)
+        assertFalse(gate.tryAcquire("row_2"))
+
+        // Window expiry also locks the gate permanently
+        val gate2 = MetroFeatherGate(clockMillis = { now }, windowMillis = 520L)
+        assertTrue(gate2.tryAcquire("item_a"))
+        now += 600L
+        assertFalse(gate2.tryAcquire("item_b"))
+        assertTrue(gate2.isLocked)
+    }
+
+    @Test
+    fun adpfFrameBudgetMatchesExactHardwareRefreshRates() {
+        assertEquals(16_666_667L, MetroPerformanceHintEngine.computeTargetWorkDurationNanos(60f))
+        assertEquals(8_333_333L, MetroPerformanceHintEngine.computeTargetWorkDurationNanos(120f))
+        assertEquals(5_405_405L, MetroPerformanceHintEngine.computeTargetWorkDurationNanos(185f))
+        // Clamped safely to 60..185Hz
+        assertEquals(16_666_667L, MetroPerformanceHintEngine.computeTargetWorkDurationNanos(30f))
+        assertEquals(5_405_405L, MetroPerformanceHintEngine.computeTargetWorkDurationNanos(360f))
     }
 }

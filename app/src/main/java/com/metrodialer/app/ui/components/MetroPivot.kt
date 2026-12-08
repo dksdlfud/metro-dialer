@@ -21,8 +21,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -46,6 +48,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.metrodialer.app.ui.motion.LocalMetroDragPreview
 import com.metrodialer.app.ui.motion.MetroCurves
 import com.metrodialer.app.ui.theme.LocalMetroColors
 import com.metrodialer.app.ui.theme.MetroSpec
@@ -191,7 +194,8 @@ class MetroPivotState(
                 currentPage = target
                 headerFirst = target
                 headerSelected = target
-                pageVisitCounter++
+                // Do NOT increment pageVisitCounter on drag snap: the page was already panned live
+                // onto screen, so replaying Turnstile Feather would cause double-animation stutter!
             }
             dragDxPx = 0f
             neighborPage = -1
@@ -455,31 +459,39 @@ fun MetroRingPivot(
         ) {
             val active = state.currentPage
             val neighbor = state.neighborPage
+            val hasNeighbor = neighbor >= 0 && neighbor != active
 
-            // Active page: reads dragDxPx / contentTranslationXPx / contentAlpha ONLY in graphicsLayer
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .graphicsLayer {
-                        translationX = state.dragDxPx + state.contentTranslationXPx
-                        alpha = state.contentAlpha
-                    }
-            ) {
-                pageContent(active)
+            // Render active + live neighbor inside stable key(pageIdx) slots so when a horizontal
+            // swipe lands and neighbor promotes to active, Compose RETAINS the exact Composable tree
+            // and LazyListState without teardown, recreation, flicker, or double animation!
+            val visiblePages = if (hasNeighbor) {
+                if (active < neighbor) intArrayOf(active, neighbor) else intArrayOf(neighbor, active)
+            } else {
+                intArrayOf(active)
             }
 
-            // Live neighbor page: reads dragDxPx & pageWidthPx ONLY in graphicsLayer (zero recomposition per drag px!)
-            if (neighbor >= 0 && neighbor != active) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .graphicsLayer {
-                            val dx = state.dragDxPx
-                            val w = state.pageWidthPx
-                            translationX = if (dx < 0f) dx + w else dx - w
+            for (pageIdx in visiblePages) {
+                key(pageIdx) {
+                    val isActivePage = pageIdx == active
+                    CompositionLocalProvider(LocalMetroDragPreview provides !isActivePage) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .graphicsLayer {
+                                    if (isActivePage) {
+                                        translationX = state.dragDxPx + state.contentTranslationXPx
+                                        alpha = state.contentAlpha
+                                    } else {
+                                        val dx = state.dragDxPx
+                                        val w = state.pageWidthPx
+                                        translationX = if (dx < 0f) dx + w else dx - w
+                                        alpha = 1f
+                                    }
+                                }
+                        ) {
+                            pageContent(pageIdx)
                         }
-                ) {
-                    pageContent(neighbor)
+                    }
                 }
             }
         }

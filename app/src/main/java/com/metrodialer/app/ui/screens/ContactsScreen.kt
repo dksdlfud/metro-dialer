@@ -48,7 +48,14 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.border
+import com.metrodialer.app.data.CallLogItem
+import com.metrodialer.app.data.ContactGroupItem
 import com.metrodialer.app.data.ContactItem
+import com.metrodialer.app.data.ContactSortMode
+import com.metrodialer.app.util.PhoneFormatUtil
 import com.metrodialer.app.engine.rememberContactPhoto
 import com.metrodialer.app.ui.components.MetroAvatarTile
 import com.metrodialer.app.ui.components.MetroTextBox
@@ -93,6 +100,12 @@ fun ContactsScreen(
     onSendSms: (String) -> Unit,
     onEditInKeypad: (String) -> Unit,
     onPinToSpeedDial: (ContactItem) -> Unit,
+    callLogs: List<CallLogItem> = emptyList(),
+    contactGroups: List<ContactGroupItem> = emptyList(),
+    sortMode: ContactSortMode = ContactSortMode.NAME,
+    selectedGroupId: Long? = null,
+    onCycleSortMode: () -> Unit = {},
+    onSelectGroup: (Long?) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val colors = LocalMetroColors.current
@@ -141,8 +154,50 @@ fun ContactsScreen(
         return
     }
 
-    val filtered = remember(contacts, searchQuery) {
-        T9SearchEngine.filterContacts(contacts, searchQuery)
+    // Precompute per-number call stats for RECENT_CALL and MOST_CALLED sorting
+    val callStatsByDigits = remember(callLogs) {
+        val lastTs = HashMap<String, Long>(callLogs.size)
+        val counts = HashMap<String, Int>(callLogs.size)
+        for (log in callLogs) {
+            val d = PhoneFormatUtil.digitsOnly(log.phoneNumber)
+            if (d.isEmpty()) continue
+            val prevTs = lastTs[d] ?: 0L
+            if (log.timestampMillis > prevTs) lastTs[d] = log.timestampMillis
+            counts[d] = (counts[d] ?: 0) + log.count
+        }
+        Pair(lastTs, counts)
+    }
+
+    // Power Search (name, choseong, phone, company, jobTitle, email, note) + Group Filter
+    val filtered = remember(contacts, searchQuery, selectedGroupId) {
+        val groupFiltered = when (selectedGroupId) {
+            null -> contacts
+            -1L -> contacts.filter { it.isFavorite }
+            else -> contacts.filter { it.groupIds.contains(selectedGroupId) }
+        }
+        val q = searchQuery.trim()
+        if (q.isEmpty()) {
+            groupFiltered
+        } else {
+            val baseMatches = T9SearchEngine.filterContacts(groupFiltered, q)
+            val seen = HashSet<String>(baseMatches.size * 2)
+            val merged = ArrayList<ContactItem>(baseMatches.size + 8)
+            for (c in baseMatches) {
+                if (seen.add(c.id)) merged.add(c)
+            }
+            val lower = q.lowercase()
+            for (c in groupFiltered) {
+                if (seen.contains(c.id)) continue
+                if (c.company.lowercase().contains(lower) ||
+                    c.jobTitle.lowercase().contains(lower) ||
+                    c.email.lowercase().contains(lower) ||
+                    c.note.lowercase().contains(lower)
+                ) {
+                    if (seen.add(c.id)) merged.add(c)
+                }
+            }
+            merged
+        }
     }
 
     // Featured contacts for the WP8 People Hub 3x2 Live Tile Mosaic (favorites first, up to 5 + Add tile = 6)
@@ -151,7 +206,7 @@ fun ContactsScreen(
         val rest = contacts.filter { !it.isFavorite }
         (favs + rest).take(5)
     }
-    val showMosaic = searchQuery.isBlank()
+    val showMosaic = searchQuery.isBlank() && selectedGroupId == null && sortMode == ContactSortMode.NAME
 
     // Randomized WP8 3D X-axis Live Tile Flip scheduler for People Hub Mosaic (max 2 flipped at once)
     val mosaicFlipped = remember { mutableStateMapOf<String, Boolean>() }
@@ -170,24 +225,54 @@ fun ContactsScreen(
         }
     }
 
-    // Group contacts by Windows Phone People Hub Jump List key (ㄱ..ㅎ, A..Z, #)
-    val groupedData = remember(filtered, showMosaic) {
-        val grouped = filtered.groupBy { T9SearchEngine.jumpListKey(it.name) }
+    // Sort & Group contacts according to active ContactSortMode
+    val groupedData = remember(filtered, showMosaic, sortMode, callStatsByDigits) {
         val entries = mutableListOf<ContactsListEntry>()
         val headerPositions = mutableMapOf<String, Int>()
-        val offset = if (showMosaic) 1 else 0
+        val activeKeysSet = mutableSetOf<String>()
+        val offset = (if (showMosaic) 1 else 0) + 1 // +1 for filter/sort bar item
 
-        T9SearchEngine.JUMP_LIST_KEYS.forEach { key ->
-            val group = grouped[key]
-            if (!group.isNullOrEmpty()) {
-                headerPositions[key] = entries.size + offset
-                entries.add(ContactsListEntry.SectionHeader(key))
-                group.forEach { contact ->
+        when (sortMode) {
+            ContactSortMode.NAME -> {
+                val grouped = filtered.groupBy { T9SearchEngine.jumpListKey(it.name) }
+                activeKeysSet.addAll(grouped.keys)
+                T9SearchEngine.JUMP_LIST_KEYS.forEach { key ->
+                    val group = grouped[key]
+                    if (!group.isNullOrEmpty()) {
+                        headerPositions[key] = entries.size + offset
+                        entries.add(ContactsListEntry.SectionHeader(key))
+                        group.forEach { contact ->
+                            entries.add(ContactsListEntry.ContactRow(contact))
+                        }
+                    }
+                }
+            }
+            ContactSortMode.RECENT_CALL -> {
+                val lastTs = callStatsByDigits.first
+                filtered.sortedByDescending { lastTs[it.normalizedNumber] ?: 0L }.forEach { contact ->
                     entries.add(ContactsListEntry.ContactRow(contact))
                 }
             }
+            ContactSortMode.MOST_CALLED -> {
+                val counts = callStatsByDigits.second
+                filtered.sortedByDescending { counts[it.normalizedNumber] ?: 0 }.forEach { contact ->
+                    entries.add(ContactsListEntry.ContactRow(contact))
+                }
+            }
+            ContactSortMode.COMPANY -> {
+                val grouped = filtered.groupBy { it.company.ifBlank { "소속 없음" } }
+                val sortedKeys = grouped.keys.sortedWith(
+                    compareBy<String> { it == "소속 없음" }.thenBy { it.lowercase() }
+                )
+                sortedKeys.forEach { comp ->
+                    entries.add(ContactsListEntry.SectionHeader(comp))
+                    grouped[comp].orEmpty().forEach { contact ->
+                        entries.add(ContactsListEntry.ContactRow(contact))
+                    }
+                }
+            }
         }
-        Triple(entries, headerPositions, grouped.keys)
+        Triple(entries, headerPositions, activeKeysSet.toSet())
     }
 
     val listEntries = groupedData.first
@@ -206,55 +291,58 @@ fun ContactsScreen(
                 MetroTextBox(
                     value = searchQuery,
                     onValueChange = { searchQuery = it },
-                    placeholder = "이름, 초성(ㄱㅁㅅ), 번호 검색...",
+                    placeholder = "이름, 초성, 번호, 회사, 이메일, 메모 검색...",
                     leadingIcon = MetroIconType.SEARCH,
                     onClear = { searchQuery = "" },
                     modifier = Modifier.padding(horizontal = MetroSpec.PAGE_PAD, vertical = 8.dp)
                 )
             }
 
-            if (listEntries.isEmpty() && !showMosaic) {
-                Box(
-                    modifier = Modifier.fillMaxSize(),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = "검색된 연락처가 없습니다.",
-                        color = colors.textMuted,
-                        fontSize = 18.sp,
-                        fontWeight = FontWeight.Light
+            LazyColumn(
+                state = listState,
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(horizontal = MetroSpec.PAGE_PAD, vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                if (showMosaic) {
+                    item(key = "people_live_mosaic", contentType = "people_mosaic") {
+                        PeopleHubLiveMosaic(
+                            featured = featuredContacts,
+                            flippedMap = mosaicFlipped,
+                            onOpenDetail = onOpenContactDetail,
+                            onCallContact = onCallContact,
+                            onAddNewContact = onAddNewContact
+                        )
+                    }
+                }
+
+                item(key = "people_filter_sort_bar", contentType = "filter_bar") {
+                    PeopleFilterSortBar(
+                        sortMode = sortMode,
+                        selectedGroupId = selectedGroupId,
+                        contactGroups = contactGroups,
+                        totalCount = contacts.size,
+                        favoriteCount = contacts.count { it.isFavorite },
+                        onCycleSortMode = onCycleSortMode,
+                        onSelectGroup = onSelectGroup
                     )
                 }
-            } else {
-                LazyColumn(
-                    state = listState,
-                    modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(horizontal = MetroSpec.PAGE_PAD, vertical = 8.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    if (showMosaic) {
-                        item(key = "people_live_mosaic", contentType = "people_mosaic") {
-                            PeopleHubLiveMosaic(
-                                featured = featuredContacts,
-                                flippedMap = mosaicFlipped,
-                                onOpenDetail = onOpenContactDetail,
-                                onCallContact = onCallContact,
-                                onAddNewContact = onAddNewContact
-                            )
-                        }
-                    }
 
-                    if (listEntries.isEmpty()) {
-                        item(key = "contacts_empty", contentType = "empty") {
-                            Text(
-                                text = "저장된 연락처가 없습니다. 위 새 연락처 타일로 추가하세요.",
-                                color = colors.textMuted,
-                                fontSize = 15.sp,
-                                fontWeight = FontWeight.Light,
-                                modifier = Modifier.padding(top = 12.dp)
-                            )
-                        }
-                    } else {
+                if (listEntries.isEmpty()) {
+                    item(key = "contacts_empty", contentType = "empty") {
+                        Text(
+                            text = if (searchQuery.isNotBlank() || selectedGroupId != null) {
+                                "조건에 맞는 연락처가 없습니다."
+                            } else {
+                                "저장된 연락처가 없습니다. 위 새 연락처 타일로 추가하세요."
+                            },
+                            color = colors.textMuted,
+                            fontSize = 15.sp,
+                            fontWeight = FontWeight.Light,
+                            modifier = Modifier.padding(top = 12.dp)
+                        )
+                    }
+                } else {
                         itemsIndexed(
                             items = listEntries,
                             key = { _, entry ->
@@ -318,7 +406,6 @@ fun ContactsScreen(
                         }
                     }
                 }
-            }
         }
 
         // Iconic Full-Screen Windows Phone 8.1 People Jump List with 3D Row Swivel Cascade!
@@ -689,8 +776,16 @@ private fun ContactMetroRow(
                             )
                         }
                     }
+                    val orgLine = listOf(contact.company, contact.jobTitle)
+                        .filter { it.isNotBlank() }
+                        .joinToString(" ")
+                    val phoneLine = if (contact.extraPhoneCount > 0) {
+                        "${contact.phoneNumber} 외 ${contact.extraPhoneCount}개"
+                    } else {
+                        contact.phoneNumber
+                    }
                     Text(
-                        text = contact.phoneNumber,
+                        text = if (orgLine.isNotEmpty()) "$orgLine / $phoneLine" else phoneLine,
                         color = colors.textSecondary,
                         fontSize = 12.5.sp,
                         maxLines = 1,
@@ -713,5 +808,84 @@ private fun ContactMetroRow(
                 size = 18.dp
             )
         }
+    }
+}
+
+@Composable
+private fun PeopleFilterSortBar(
+    sortMode: ContactSortMode,
+    selectedGroupId: Long?,
+    contactGroups: List<ContactGroupItem>,
+    totalCount: Int,
+    favoriteCount: Int,
+    onCycleSortMode: () -> Unit,
+    onSelectGroup: (Long?) -> Unit
+) {
+    val colors = LocalMetroColors.current
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .horizontalScroll(rememberScrollState())
+            .padding(vertical = 2.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        // Sort Mode Cycler Chip (Sharp 0dp WP8 outline chip)
+        Box(
+            modifier = Modifier
+                .border(1.5.dp, colors.accent)
+                .background(colors.background)
+                .clickable(onClick = onCycleSortMode)
+                .padding(horizontal = 10.dp, vertical = 6.dp)
+        ) {
+            Text(
+                text = "정렬 ${sortMode.label}",
+                color = colors.accent,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1
+            )
+        }
+
+        PeopleFilterChip(
+            label = "전체 $totalCount",
+            selected = selectedGroupId == null,
+            onClick = { onSelectGroup(null) }
+        )
+        PeopleFilterChip(
+            label = "즐겨찾기 $favoriteCount",
+            selected = selectedGroupId == -1L,
+            onClick = { onSelectGroup(if (selectedGroupId == -1L) null else -1L) }
+        )
+        contactGroups.forEach { group ->
+            PeopleFilterChip(
+                label = "${group.title} ${group.memberCount}",
+                selected = selectedGroupId == group.id,
+                onClick = { onSelectGroup(if (selectedGroupId == group.id) null else group.id) }
+            )
+        }
+    }
+}
+
+@Composable
+private fun PeopleFilterChip(
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit
+) {
+    val colors = LocalMetroColors.current
+    Box(
+        modifier = Modifier
+            .background(if (selected) colors.accent else colors.surface)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 10.dp, vertical = 6.dp)
+    ) {
+        Text(
+            text = label,
+            color = if (selected) colors.onAccent else colors.textPrimary,
+            fontSize = 12.sp,
+            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+            maxLines = 1
+        )
     }
 }

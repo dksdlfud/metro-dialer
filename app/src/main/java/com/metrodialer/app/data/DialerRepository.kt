@@ -171,12 +171,39 @@ class DialerRepository(private val context: Context) {
             return@withContext ContactsLoadResult(emptyList(), permissionGranted = true)
         }
 
-        val sorted = list.sortedWith(
+        val hydrated = PeopleProRepository.hydrateContactMetadata(context, list)
+        val sorted = hydrated.sortedWith(
             compareBy<ContactItem> { T9SearchEngine.JUMP_LIST_KEYS.indexOf(T9SearchEngine.jumpListKey(it.name)) }
                 .thenBy { it.name.lowercase() }
         )
         ContactsLoadResult(sorted, permissionGranted = true)
     }
+
+    suspend fun loadContactGroups(contacts: List<ContactItem>): List<ContactGroupItem> {
+        if (!hasContactsPermission()) return emptyList()
+        return PeopleProRepository.loadContactGroups(context, contacts)
+    }
+
+    suspend fun createContactGroup(title: String): Long? {
+        if (!hasWriteContactsPermission()) return null
+        return PeopleProRepository.createContactGroup(context, title)
+    }
+
+    suspend fun deleteContactGroup(groupId: Long): Boolean {
+        if (!hasWriteContactsPermission()) return false
+        return PeopleProRepository.deleteContactGroup(context, groupId)
+    }
+
+    suspend fun loadContactDetail(contact: ContactItem): ContactDetailInfo =
+        PeopleProRepository.loadContactDetail(context, contact)
+
+    suspend fun saveFullContact(draft: ContactEditorDraft): Boolean {
+        if (!hasWriteContactsPermission()) return false
+        return PeopleProRepository.saveFullContact(context, draft)
+    }
+
+    suspend fun decodeSquarePhotoBytes(uri: android.net.Uri): ByteArray? =
+        PeopleProRepository.decodeSquarePhotoBytes(context, uri)
 
     suspend fun loadCallLogs(groupConsecutive: Boolean = true): CallLogsLoadResult = withContext(Dispatchers.IO) {
         if (!hasCallLogPermission()) {

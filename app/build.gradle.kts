@@ -20,8 +20,8 @@ android {
         applicationId = "com.metrodialer.app"
         minSdk = 23
         targetSdk = 34
-        versionCode = 17
-        versionName = "2.0.0"
+        versionCode = 18
+        versionName = "2.1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }

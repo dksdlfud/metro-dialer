@@ -55,6 +55,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.metrodialer.app.data.CallAutoRecordMode
+import com.metrodialer.app.data.ContactDetailInfo
 import com.metrodialer.app.data.ContactItem
 import com.metrodialer.app.engine.DisplayRefreshInfo
 import com.metrodialer.app.engine.MetroPerformanceHintEngine
@@ -823,6 +824,17 @@ private fun MetroDialerRoot(
         if (liveDetailContact != null) {
             lastDetailContact = liveDetailContact
         }
+        var loadedDetail by remember { mutableStateOf<ContactDetailInfo?>(null) }
+        LaunchedEffect(liveDetailContact?.id, uiState.contacts) {
+            val target = liveDetailContact
+            if (target == null) {
+                loadedDetail = null
+            } else {
+                viewModel.loadContactDetail(target) { loaded ->
+                    loadedDetail = loaded
+                }
+            }
+        }
 
         MetroTurnstileOverlayHost(
             visible = liveDetailContact != null,
@@ -832,19 +844,21 @@ private fun MetroDialerRoot(
             if (current != null) {
                 MetroContactDetailOverlay(
                     contact = current,
+                    detail = loadedDetail?.takeIf { it.systemContactId == current.systemContactId },
+                    allGroups = uiState.contactGroups,
                     callLogs = uiState.callLogs,
-                    onCall = { startCall(current.phoneNumber, current.name, current.photoUri) },
-                    onSms = { openSms(current.phoneNumber) },
-                    onEditInKeypad = {
+                    onCall = { number -> startCall(number, current.name, current.photoUri) },
+                    onSendSms = { number -> openSms(number) },
+                    onEditInKeypad = { number ->
                         detailContactId = null
-                        viewModel.setDialedNumber(current.phoneNumber)
+                        viewModel.setDialedNumber(number)
                         if (!twoPane) singleState.flyToPage(0)
                     },
                     onPinToSpeedDial = {
                         val slot = viewModel.pinContactToFirstEmptySlot(current)
                         Toast.makeText(context, "${current.name}님을 단축번호 ${slot}번에 등록했습니다.", Toast.LENGTH_SHORT).show()
                     },
-                    onPinToHomeTile = {
+                    onPinHomeTile = {
                         val requested = MetroWidgetUpdater.requestPinSpeedDialTile(
                             context,
                             PinnedContactWidgetConfig(current.name, current.phoneNumber, current.photoUri)
@@ -883,7 +897,6 @@ private fun MetroDialerRoot(
                             }
                         }
                     },
-                    onCopyNumber = { copyNumber(current.phoneNumber) },
                     onDismiss = { detailContactId = null }
                 )
             }
@@ -895,31 +908,45 @@ private fun MetroDialerRoot(
         ) {
             MetroContactEditorOverlay(
                 editingContact = editingContact,
+                initialDetail = editingContact?.let { target ->
+                    loadedDetail?.takeIf { it.systemContactId == target.systemContactId }
+                },
+                allGroups = uiState.contactGroups,
                 initialPhoneNumber = editorInitialPhone,
-                onSave = { name, phone, label, isFav ->
+                onDecodePhoto = { uri, onDecoded ->
+                    viewModel.decodeSquarePhotoBytes(uri, onDecoded)
+                },
+                onCreateGroup = { title, onDone ->
+                    if (!viewModel.hasWriteContactsPermission()) {
+                        Toast.makeText(context, "연락처 쓰기 권한을 허용해 주세요.", Toast.LENGTH_SHORT).show()
+                        requestDialerPermissions()
+                        onDone(null)
+                    } else {
+                        viewModel.createContactGroup(title) { newId ->
+                            if (newId != null) {
+                                Toast.makeText(context, "'$title' 그룹을 추가했습니다.", Toast.LENGTH_SHORT).show()
+                            }
+                            onDone(newId)
+                        }
+                    }
+                },
+                onSave = { draft ->
                     if (!viewModel.hasWriteContactsPermission()) {
                         Toast.makeText(context, "연락처 쓰기 권한을 허용해 주세요.", Toast.LENGTH_SHORT).show()
                         requestDialerPermissions()
                     } else {
-                        val target = editingContact
-                        if (target == null) {
-                            viewModel.createContact(name, phone, label, isFav) { ok ->
-                                if (ok) {
-                                    editorVisible = false
-                                    Toast.makeText(context, "${name} 연락처를 저장했습니다.", Toast.LENGTH_SHORT).show()
-                                } else {
-                                    Toast.makeText(context, "연락처 저장에 실패했습니다.", Toast.LENGTH_SHORT).show()
-                                }
-                            }
-                        } else {
-                            viewModel.updateContact(target, name, phone, label, isFav) { ok ->
-                                if (ok) {
-                                    editorVisible = false
-                                    detailContactId = null
-                                    Toast.makeText(context, "${name} 연락처를 수정했습니다.", Toast.LENGTH_SHORT).show()
-                                } else {
-                                    Toast.makeText(context, "연락처 수정에 실패했습니다.", Toast.LENGTH_SHORT).show()
-                                }
+                        val isNew = editingContact == null
+                        viewModel.saveFullContact(draft) { ok ->
+                            if (ok) {
+                                editorVisible = false
+                                if (!isNew) detailContactId = null
+                                Toast.makeText(
+                                    context,
+                                    if (isNew) "${draft.name} 연락처를 저장했습니다." else "${draft.name} 연락처를 수정했습니다.",
+                                    Toast.LENGTH_SHORT
+                                ).show()
+                            } else {
+                                Toast.makeText(context, "연락처 저장에 실패했습니다.", Toast.LENGTH_SHORT).show()
                             }
                         }
                     }
@@ -1075,6 +1102,12 @@ private fun ContactsPage(
         onAddNewContact = { actions.openAddContact("") },
         onSendSms = actions.openSms,
         onEditInKeypad = onEditInKeypad,
+        callLogs = uiState.callLogs,
+        contactGroups = uiState.contactGroups,
+        sortMode = uiState.contactSortMode,
+        selectedGroupId = uiState.selectedGroupId,
+        onCycleSortMode = viewModel::cycleContactSortMode,
+        onSelectGroup = viewModel::selectContactGroup,
         onPinToSpeedDial = { contact ->
             val slot = viewModel.pinContactToFirstEmptySlot(contact)
             Toast.makeText(

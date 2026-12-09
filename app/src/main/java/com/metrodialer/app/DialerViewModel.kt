@@ -6,8 +6,13 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.metrodialer.app.data.BlockedNumberItem
 import com.metrodialer.app.data.CallLogItem
+import com.metrodialer.app.data.ContactDetailInfo
+import com.metrodialer.app.data.ContactEditorDraft
+import com.metrodialer.app.data.ContactGroupItem
 import com.metrodialer.app.data.ContactItem
 import com.metrodialer.app.data.ContactPhoneLabel
+import com.metrodialer.app.data.ContactPhotoAction
+import com.metrodialer.app.data.ContactSortMode
 import com.metrodialer.app.data.DialerRepository
 import com.metrodialer.app.data.DialerSettings
 import com.metrodialer.app.data.SpeedDialSlot
@@ -37,6 +42,9 @@ data class DialerUiState(
     val settings: DialerSettings = DialerSettings(),
     val dialedNumber: String = "",
     val contacts: List<ContactItem> = emptyList(),
+    val contactGroups: List<ContactGroupItem> = emptyList(),
+    val contactSortMode: ContactSortMode = ContactSortMode.NAME,
+    val selectedGroupId: Long? = null, // null = 전체, -1L = 즐겨찾기, >0 = 그룹 ID
     val contactsPermissionGranted: Boolean = false,
     val callLogs: List<CallLogItem> = emptyList(),
     val callLogsPermissionGranted: Boolean = false,
@@ -87,6 +95,7 @@ class DialerViewModel(application: Application) : AndroidViewModel(application) 
                 Triple(contactsDef.await(), logsDef.await(), blockedDef.await())
             }
 
+            val groups = repository.loadContactGroups(contactsRes.contacts)
             val builtIndex = withContext(Dispatchers.Default) {
                 T9SearchEngine.getOrBuildIndex(contactsRes.contacts)
             }
@@ -95,8 +104,13 @@ class DialerViewModel(application: Application) : AndroidViewModel(application) 
             val lastNum = logsRes.callLogs.firstOrNull()?.phoneNumber
 
             _uiState.update { state ->
+                val validSelectedGroup = state.selectedGroupId?.takeIf { sel ->
+                    sel == -1L || groups.any { it.id == sel }
+                }
                 state.copy(
                     contacts = contactsRes.contacts,
+                    contactGroups = groups,
+                    selectedGroupId = validSelectedGroup,
                     contactsPermissionGranted = contactsRes.permissionGranted,
                     callLogs = logsRes.callLogs,
                     callLogsPermissionGranted = logsRes.permissionGranted,
@@ -256,6 +270,57 @@ class DialerViewModel(application: Application) : AndroidViewModel(application) 
             val ok = repository.setContactFavorite(contact.systemContactId, !contact.isFavorite)
             if (ok) refreshAll()
             onDone(ok)
+        }
+    }
+
+    fun cycleContactSortMode() {
+        _uiState.update { it.copy(contactSortMode = it.contactSortMode.next()) }
+    }
+
+    fun selectContactGroup(groupId: Long?) {
+        _uiState.update { it.copy(selectedGroupId = groupId) }
+    }
+
+    fun createContactGroup(title: String, onDone: (Long?) -> Unit = {}) {
+        viewModelScope.launch {
+            val id = repository.createContactGroup(title)
+            if (id != null) refreshAll()
+            onDone(id)
+        }
+    }
+
+    fun deleteContactGroup(groupId: Long, onDone: (Boolean) -> Unit = {}) {
+        viewModelScope.launch {
+            val ok = repository.deleteContactGroup(groupId)
+            if (ok) refreshAll()
+            onDone(ok)
+        }
+    }
+
+    fun loadContactDetail(contact: ContactItem, onLoaded: (ContactDetailInfo) -> Unit) {
+        viewModelScope.launch {
+            val detail = repository.loadContactDetail(contact)
+            onLoaded(detail)
+        }
+    }
+
+    fun saveFullContact(draft: ContactEditorDraft, onDone: (Boolean) -> Unit = {}) {
+        viewModelScope.launch {
+            val ok = repository.saveFullContact(draft)
+            if (ok) {
+                if (draft.photoAction != ContactPhotoAction.KEEP) {
+                    ContactPhotoEngine.clear()
+                }
+                refreshAll()
+            }
+            onDone(ok)
+        }
+    }
+
+    fun decodeSquarePhotoBytes(uri: android.net.Uri, onDecoded: (ByteArray?) -> Unit) {
+        viewModelScope.launch {
+            val bytes = repository.decodeSquarePhotoBytes(uri)
+            onDecoded(bytes)
         }
     }
 

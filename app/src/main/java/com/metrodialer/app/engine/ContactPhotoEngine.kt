@@ -40,6 +40,10 @@ object ContactPhotoEngine {
         return cache.get(uriString)
     }
 
+    fun clear() {
+        cache.evictAll()
+    }
+
     suspend fun loadPhoto(context: Context, uriString: String?): ImageBitmap? {
         if (uriString.isNullOrBlank()) return null
         cache.get(uriString)?.let { return it }

@@ -1,4 +1,4 @@
-﻿<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 380" width="1200" height="380" role="img" aria-label="MetroDialer v2.0.0 Windows Phone 8.1 Hero Banner">
+﻿<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 380" width="1200" height="380" role="img" aria-label="MetroDialer v2.1.0 Windows Phone 8.1 Hero Banner">
   <defs>
     <style>
       .f-sans { font-family: 'Segoe UI', 'Malgun Gothic', 'Apple SD Gothic Neo', 'Noto Sans KR', -apple-system, sans-serif; }
@@ -47,7 +47,7 @@
   <g transform="translate(402, 122)">
     <rect x="0" y="0" width="94" height="32" fill="#0050EF"/>
     <rect x="0" y="0" width="94" height="2" fill="#FFFFFF" opacity="0.22"/>
-    <text x="47" y="22" text-anchor="middle" class="f-semi" font-size="15" fill="#FFFFFF" letter-spacing="0.6">v2.0.0</text>
+    <text x="47" y="22" text-anchor="middle" class="f-semi" font-size="15" fill="#FFFFFF" letter-spacing="0.6">v2.1.0</text>
   </g>
 
   <!-- Concise Subtitle -->
@@ -58,7 +58,7 @@
     <!-- Metric 1: APK Size (Hero Cobalt) -->
     <rect x="0" y="0" width="146" height="82" fill="#0050EF"/>
     <rect x="0" y="0" width="146" height="2" fill="#FFFFFF" opacity="0.24"/>
-    <text x="16" y="40" class="f-light" font-size="26" fill="#FFFFFF">1.24 MB</text>
+    <text x="16" y="40" class="f-light" font-size="26" fill="#FFFFFF">1.27 MB</text>
     <text x="16" y="65" class="f-sans" font-size="12" fill="#D4E4FF">R8 초경량 APK</text>
 
     <!-- Metric 2: Android Support -->
